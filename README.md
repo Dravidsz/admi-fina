@@ -77,6 +77,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 │   ├── format.js       # Política de formato numérico (fuente única de verdad)
 │   ├── data.js         # Catálogo de cuentas y parámetros base
 │   ├── engine.js       # Motor de cálculo financiero
+│   ├── analysis.js     # Respuestas a las consignas del parcial
 │   ├── charts.js       # Gráficos de canvas
 │   └── app.js          # Interfaz y navegación
 ├── test/
@@ -95,6 +96,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 5. **Razones y Du Pont**: 13 razones financieras con semáforo y descomposición Du Pont.
 6. **Análisis horizontal y vertical**: variaciones absolutas, porcentuales y dos gráficos.
 7. **Indicadores complementarios**: escudo fiscal, costo después de ISR, P/U, ventas por producto, utilidad vs. flujo, Du Pont y costo del crédito.
+8. **Preguntas de análisis**: las siete consignas del parcial (4.1 y 4.2) respondidas con las cifras del aplicativo.
 
 ## Pruebas
 

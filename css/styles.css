@@ -547,6 +547,112 @@ tr.detalle td:first-child {
     font-size: 0.9rem;
 }
 
+/* ── Módulo 8: preguntas de análisis ─────────────────────────────────── */
+.pregunta-card {
+    border-left: 4px solid var(--primary-2);
+}
+
+.pregunta-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.pregunta-head h3 {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 220px;
+}
+
+.literal {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: var(--bg);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-ir-modulo {
+    margin-bottom: 0;
+    font-size: 0.78rem;
+}
+
+.enunciado {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-left: 3px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+.respuesta p {
+    margin-bottom: var(--space-3);
+    line-height: 1.65;
+}
+
+.respuesta-lista {
+    margin: 0 0 var(--space-4);
+    padding-left: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.respuesta-lista li {
+    line-height: 1.6;
+}
+
+.puntos-clave {
+    margin-top: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--success);
+    border-radius: var(--radius-sm);
+    background: var(--success-bg);
+}
+
+.puntos-clave h4 {
+    margin-top: 0;
+    color: oklch(0.30 0.06 145);
+}
+
+.puntos-clave ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.9rem;
+}
+
+.evidencia {
+    margin-top: var(--space-4);
+}
+
+.evidencia h4 {
+    margin-top: 0;
+}
+
+.evidencia .table-responsive {
+    margin-bottom: 0;
+}
+
+@media print {
+    nav, footer, header, .filter-bar, .btn-ir-modulo, .actions { display: none !important; }
+    .module { box-shadow: none; page-break-inside: avoid; }
+    .pregunta-card { page-break-inside: avoid; border: 1px solid var(--border); }
+}
+
 .canvas-container {
     position: relative;
     height: 320px;

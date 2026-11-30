@@ -94,20 +94,43 @@ El módulo 7 resuelve los literales a–g:
 
 Si un indicador no es calculable (por ejemplo, la relación P/U sin precio de mercado), se presenta como «N/D» seguido del motivo.
 
-## 7. Restaurar caso base
+## 7. Preguntas de análisis (ronda de sustentación)
+
+El módulo 8 responde las **siete consignas del parcial** con las cifras que produce el aplicativo:
+
+| Consigna | Tema | Módulo relacionado |
+| --- | --- | --- |
+| 4.1.a | Compra de maquinaria, préstamos y dividendos | 4. Flujo de efectivo |
+| 4.1.b | Valor en libros de terrenos y edificios | 3. Balance |
+| 4.1.c | Utilidad neta, flujo de operación y caída de caja | 4. Flujo de efectivo |
+| 4.2.a | Las cuatro categorías y el deterioro principal | 5. Razones y Du Pont |
+| 4.2.b | Calidad de las utilidades | 5. Razones y Du Pont |
+| 4.2.c | Decisión del banco sobre la línea de crédito | 7. Indicadores |
+| 4.2.d | Du Pont, caída del ROE y medidas correctivas | 5. Razones y Du Pont |
+
+Cada consigna muestra el enunciado, la respuesta redactada, los **puntos clave para la sustentación** y la tabla de cifras de respaldo.
+
+Las respuestas **no son un texto fijo**: se redactan con los resultados del aplicativo. Si el profesor cambia una cuenta, cambian las cifras, el diagnóstico y hasta la conclusión (por ejemplo, si la cobertura de intereses deja de superar 1.00, la respuesta al banco cambia de «renovaríamos de forma condicionada» a «no renovaríamos automáticamente»).
+
+- Seleccione una consigna con los botones superiores para repasarla en la ronda de preguntas.
+- Pulse **Ver módulo X** para saltar al estado que sustenta la respuesta.
+- Use **Todas** e imprima la sección para dejar el informe en papel.
+
+## 8. Restaurar caso base
 
 Para volver a los datos originales del parcial, use el botón **Restaurar caso base** en el módulo de captura. Esta acción elimina los cambios guardados en el navegador.
 
-## 8. Sustentación
+## 9. Sustentación
 
 Durante la sustentación puede:
 
 1. Mostrar el caso base en cualquier módulo.
 2. Modificar una cuenta en Captura y explicar el efecto esperado.
 3. Verificar inmediatamente el cambio en estados, razones e indicadores.
-4. Restaurar el caso base para la siguiente demostración.
+4. Abrir **Preguntas de análisis** y repasar la consigna que el profesor seleccione.
+5. Restaurar el caso base para la siguiente demostración.
 
-## 9. Solución de problemas
+## 10. Solución de problemas
 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |

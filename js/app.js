@@ -5,6 +5,9 @@ let currentModule = 'capture';
 // loadModule() reconstruye el DOM en cada clic del menú.
 let ratioFilter = { categoria: 'todas', estado: 'todas' };
 
+// Consigna seleccionada en el módulo 8 (preguntas de análisis).
+let preguntaSeleccionada = 'todas';
+
 // Avisos de la última captura (parámetros rechazados o importes inválidos).
 let captureWarnings = [];
 
@@ -113,6 +116,7 @@ function loadModule(moduleName) {
         case 'ratios': renderRatios(app); break;
         case 'analysis': renderAnalysis(app); break;
         case 'indicators': renderIndicators(app); break;
+        case 'questions': renderQuestions(app); break;
     }
 }
 
@@ -920,6 +924,137 @@ function renderAnalysis(container) {
             { title: 'Estructura financiera', yLabel: '% del activo total', minY: 0, maxY: 60, suffix: '%', valueDecimals: 2 }
         );
     }, 0);
+}
+
+/**
+ * Convierte el texto de las respuestas (con **negritas**) en HTML seguro.
+ */
+function formatearTexto(texto) {
+    return esc(texto).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+// Nombre visible de cada módulo, para los enlaces cruzados.
+const NOMBRE_MODULOS = {
+    capture: '1. Captura',
+    income: '2. Estado de resultados',
+    balance: '3. Balance',
+    cashflow: '4. Flujo de efectivo',
+    ratios: '5. Razones y Du Pont',
+    analysis: '6. Análisis horizontal y vertical',
+    indicators: '7. Indicadores complementarios',
+    questions: '8. Preguntas de análisis'
+};
+
+/**
+ * Módulo 8: respuestas a las consignas del parcial.
+ * Las respuestas se redactan con los resultados del aplicativo, de modo que
+ * cambian en el momento en que se edita una cuenta.
+ */
+function renderQuestions(container) {
+    const respuestas = construirRespuestasAnalisis();
+    const div = createModuleHeader('8. Preguntas de análisis — ronda de sustentación');
+    container.appendChild(div);
+
+    const intro = document.createElement('p');
+    intro.className = 'nota-formato';
+    intro.innerHTML = `Las siete consignas del parcial están respondidas con las cifras que produce el aplicativo.
+        Al editar una cuenta en <strong>Captura</strong>, estas respuestas se recalculan: no hay texto ni cifras fijas.
+        Seleccione una consigna para repasarla o imprima todas con <strong>Todas</strong>.`;
+    div.appendChild(intro);
+
+    // ── Navegación entre consignas ───────────────────────────────────────
+    const nav = document.createElement('div');
+    nav.className = 'filter-bar';
+    nav.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Consigna</span>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill${preguntaSeleccionada === 'todas' ? ' active' : ''}" data-preg="todas">Todas<span class="pill-count">${respuestas.length}</span></button>
+                ${respuestas.map(r => `<button type="button" class="filter-pill${preguntaSeleccionada === r.id ? ' active' : ''}" data-preg="${r.id}">${r.id}</button>`).join('')}
+            </div>
+        </div>
+    `;
+    div.appendChild(nav);
+
+    nav.querySelectorAll('[data-preg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            preguntaSeleccionada = btn.dataset.preg;
+            loadModule('questions');
+        });
+    });
+
+    const visibles = preguntaSeleccionada === 'todas'
+        ? respuestas
+        : respuestas.filter(r => r.id === preguntaSeleccionada);
+
+    if (visibles.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.className = 'empty-state';
+        vacio.textContent = 'No hay ninguna consigna seleccionada.';
+        div.appendChild(vacio);
+        return;
+    }
+
+    visibles.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'module pregunta-card';
+
+        const encabezado = `
+            <div class="pregunta-head">
+                <span class="literal">${esc(r.id)}</span>
+                <h3>${esc(r.titulo)}</h3>
+                <button type="button" class="btn btn-secondary btn-ir-modulo" data-modulo="${r.modulo}">Ver ${esc(NOMBRE_MODULOS[r.modulo] || r.modulo)}</button>
+            </div>
+            <blockquote class="enunciado">${esc(r.enunciado)}</blockquote>
+        `;
+
+        // Cuerpo de la respuesta.
+        const cuerpo = r.respuesta.map(bloque => {
+            if (bloque.tipo === 'lista') {
+                return `<ul class="respuesta-lista">${bloque.items.map(i => `<li>${formatearTexto(i)}</li>`).join('')}</ul>`;
+            }
+            return `<p>${formatearTexto(bloque.texto)}</p>`;
+        }).join('');
+
+        // Puntos clave para la sustentación.
+        const clave = (r.puntosClave && r.puntosClave.length)
+            ? `<div class="puntos-clave">
+                   <h4>Puntos clave para la sustentación</h4>
+                   <ul>${r.puntosClave.map(p => `<li>${formatearTexto(p)}</li>`).join('')}</ul>
+               </div>`
+            : '';
+
+        // Tabla de cifras de respaldo.
+        let evidencia = '';
+        if (r.evidencia && r.evidencia.filas.length) {
+            const cols = r.evidencia.columnas;
+            const tieneNota = cols.length > 3;
+            evidencia = `<div class="evidencia">
+                <h4>${esc(r.evidencia.titulo || 'Cifras de respaldo')}</h4>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+                        <tbody>
+                            ${r.evidencia.filas.map(f => `<tr>
+                                <td>${esc(f.etiqueta)}</td>
+                                <td>${valorEvidencia(f.v24, f.tipo)}</td>
+                                <td>${valorEvidencia(f.v25, f.tipo)}</td>
+                                ${tieneNota ? `<td>${f.nota ? esc(f.nota) : '—'}</td>` : ''}
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+
+        card.innerHTML = encabezado + `<div class="respuesta">${cuerpo}</div>` + clave + evidencia;
+        container.appendChild(card);
+
+        const btnModulo = card.querySelector('.btn-ir-modulo');
+        if (btnModulo) {
+            btnModulo.addEventListener('click', () => loadModule(btnModulo.dataset.modulo));
+        }
+    });
 }
 
 function renderIndicators(container) {

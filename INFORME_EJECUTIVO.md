@@ -14,6 +14,8 @@ La política de crédito se relajó: las cuentas por cobrar netas aumentaron USD
 
 ## 2. Respuestas a las consignas
 
+Las siete respuestas siguientes están también disponibles dentro del aplicativo, en el **módulo 8 — Preguntas de análisis**, redactadas con las cifras que el propio programa produce: si se modifica una cuenta durante la sustentación, las respuestas se recalculan.
+
 ### 4.1.a. Compra de maquinaria, préstamos y dividendos
 
 La compra de maquinaria se registra en **actividades de inversión**. En 2025 la cuenta de maquinaria aumentó USD 630,000; junto con equipo de transporte (USD 120,000) y mobiliario (USD 25,000), la inversión total en activos fijos fue de **USD 775,000**.

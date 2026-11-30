@@ -35,6 +35,7 @@ logs/
 
 # Screenshots de desarrollo
 screenshots/
+tmp-shots/
 
 # Sistema operativo
 .DS_Store

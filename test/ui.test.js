@@ -28,7 +28,7 @@ setTimeout(() => {
 
     // Verificar menú
     const menuButtons = document.querySelectorAll('#main-menu button');
-    check(menuButtons.length === 7, 'Hay 7 botones de menú');
+    check(menuButtons.length === 8, 'Hay 8 botones de menú');
 
     // Verificar módulo inicial
     const app = document.getElementById('app');
@@ -108,6 +108,44 @@ setTimeout(() => {
         indicatorsBtn.click();
         check(app.innerHTML.includes('Indicadores complementarios'), 'Navegación a Indicadores funciona');
         check(app.innerHTML.includes('Escudo fiscal'), 'Escudo fiscal renderizado');
+    }
+
+    // ── Módulo 8: preguntas de análisis ────────────────────────────────
+    // Se restaura el caso base (las pruebas de captura alteraron una venta)
+    // para comprobar las respuestas con las cifras originales del parcial.
+    window.confirm = () => true;
+    document.querySelector('[data-module="capture"]').click();
+    const resetBtn = document.getElementById('reset-capture');
+    if (resetBtn) resetBtn.click();
+
+    const questionsBtn = document.querySelector('[data-module="questions"]');
+    if (questionsBtn) {
+        questionsBtn.click();
+        check(app.innerHTML.includes('Preguntas de análisis'), 'Navegación a Preguntas de análisis funciona');
+        check(app.querySelectorAll('.pregunta-card').length === 7, 'Las 7 consignas del parcial están respondidas');
+
+        const texto = app.textContent;
+        check(texto.includes('actividades de inversión') && texto.includes('actividades de financiamiento'),
+            '4.1.a: identifica inversión y financiamiento');
+        check(texto.includes('−USD 669,500.00'), '4.1.a: flujo libre de 2025 con el signo correcto');
+        check(texto.includes('USD 775,000.00'), '4.1.a: compra de activos fijos de 2025');
+        check(texto.includes('avalúo'), '4.1.b: limitación ante el banco');
+        check(texto.includes('criterio del devengo'), '4.1.c: explicación del criterio del devengo');
+        check(texto.includes('Rentabilidad'), '4.2.a: categorías de razones');
+        check(texto.includes('baja calidad'), '4.2.b: calidad de las utilidades');
+        check(texto.includes('Renovaríamos'), '4.2.c: decisión del banco');
+        check(texto.includes('Du Pont') || texto.includes('apalancamiento'),
+            '4.2.d: descomposición Du Pont');
+
+        // Selección de una consigna aislada
+        const pill = document.querySelector('[data-preg="4.2.b"]');
+        if (pill) {
+            pill.click();
+            check(app.querySelectorAll('.pregunta-card').length === 1, 'El filtro muestra una sola consigna');
+            check(app.textContent.includes('Calidad de las utilidades'), 'La consigna seleccionada es la correcta');
+            document.querySelector('[data-preg="todas"]').click();
+            check(app.querySelectorAll('.pregunta-card').length === 7, 'La vista «Todas» restaura las 7 consignas');
+        }
     }
 
     console.log('\nPruebas de UI completadas.');
