@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Manual de uso — Aplicativo de análisis financiero · Industrias Plásticas Altamira, S.A.</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ PORTADA -->
+<section class="portada">
+    <div class="banda"></div>
+    <div class="contenido">
+        <p class="kicker">Aplicativo de análisis financiero</p>
+        <h1 class="titulo">Manual de uso</h1>
+        <p class="subtitulo">Industrias Plásticas Altamira, S.A.<br>
+            Ocho módulos para capturar, calcular, comparar y sustentar el análisis financiero.</p>
+        <p class="empresa">Universidad Tecnológica de Panamá</p>
+    </div>
+    <div class="ficha">
+        <table>
+            <tr><td class="rotulo">Documento</td><td>Manual de uso y guía de operación del aplicativo</td></tr>
+            <tr><td class="rotulo">Versión</td><td>1.0 — corresponde a la versión 1.0.0 del aplicativo</td></tr>
+            <tr><td class="rotulo">Fecha</td><td>30 de noviembre de 2026</td></tr>
+            <tr><td class="rotulo">Software base</td><td>HTML5, CSS3 y JavaScript vanilla · servidor Express · persistencia local en el navegador</td></tr>
+            <tr><td class="rotulo">Alcance</td><td>Instalación, uso de los ocho módulos, convenciones de captura, referencia de cálculos y resolución de problemas</td></tr>
+            <tr><td class="rotulo">Proyecto</td><td>Administración Financiera — Licenciatura en Gestión y Desarrollo de Software</td></tr>
+        </table>
+    </div>
+    <p class="marca">Aplicativo de análisis financiero · Caso Industrias Plásticas Altamira, S.A.</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ ÍNDICE -->
+<section class="nuevo-capitulo" style="page: toc;">
+    <h1 class="titulo-indice">Índice</h1>
+    <p class="subtitulo-indice">Contenido del manual. El número de página de cada entrada corresponde a la paginación del documento.</p>
+
+    <nav class="indice">
+        <ul class="nivel1">
+            <li><a href="#cap1">1. Introducción</a></li>
+            <li><a href="#cap2">2. Instalación y puesta en marcha</a></li>
+            <li><a href="#cap3">3. Descripción general de la interfaz</a></li>
+            <li><a href="#cap4">4. Convenciones de captura de datos</a></li>
+            <li><a href="#cap5">5. Módulo 1 — Captura y validación de datos</a></li>
+            <li><a href="#cap6">6. Módulo 2 — Estado de resultados comparativo</a></li>
+            <li><a href="#cap7">7. Módulo 3 — Balance general comparativo</a></li>
+            <li><a href="#cap8">8. Módulo 4 — Estado de flujo de efectivo</a></li>
+            <li><a href="#cap9">9. Módulo 5 — Razones financieras y sistema Du Pont</a></li>
+            <li><a href="#cap10">10. Módulo 6 — Análisis horizontal y vertical</a></li>
+            <li><a href="#cap11">11. Módulo 7 — Indicadores complementarios</a></li>
+            <li><a href="#cap12">12. Módulo 8 — Preguntas de análisis</a></li>
+            <li><a href="#cap13">13. Referencia de cálculos</a></li>
+            <li><a href="#cap14">14. Solución de problemas</a></li>
+            <li><a href="#cap15">15. Guía de uso durante la sustentación</a></li>
+            <li><a href="#anexoA">Anexo A. Estructura del proyecto</a></li>
+            <li><a href="#anexoB">Anexo B. Pruebas automatizadas</a></li>
+            <li><a href="#anexoC">Anexo C. Glosario y siglas</a></li>
+        </ul>
+    </nav>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ 1. INTRO -->
+<section id="cap1" class="nuevo-capitulo">
+    <h2>1. Introducción</h2>
+
+    <h3>1.1 Propósito del aplicativo</h3>
+    <p>
+        Este aplicativo es una herramienta de análisis financiero construida sobre el caso de
+        Industrias Plásticas Altamira, S.A. Reúne en una sola aplicación web los ocho módulos que
+        exige el parcial de Administración Financiera: captura de la balanza, los tres estados
+        financieros, las razones financieras, el análisis horizontal y vertical, los indicadores
+        complementarios y las respuestas redactadas a las consignas de sustentación.
+    </p>
+    <p>
+        La decisión de diseño que ordena todo el aplicativo es que <strong>no existe una sola cifra
+        escrita a mano</strong>. Cada valor que aparece en pantalla —desde el total de la balanza
+        hasta la respuesta redactada de una consigna— se calcula en el momento en que se abre el
+        módulo, a partir de la captura del usuario. Si se corrige una cuenta, todas las cifras, los
+        semáforos, los gráficos y los textos se actualizan en el acto.
+    </p>
+
+    <h3>1.2 A quién va dirigido</h3>
+    <ul>
+        <li><strong>Estudiante</strong>: quien prepara el caso, ensaya la sustentación y necesita
+            comprobar que sus estados financieros cuadran antes de presentar.</li>
+        <li><strong>Docente</strong>: quien requiere un resultado reproducible, auditable y que pueda
+            manipular en vivo durante la ronda de preguntas.</li>
+        <li><strong>Analista</strong>: quien reutiliza el motor de cálculo como base de otro caso,
+            cambiando la balanza y los parámetros.</li>
+    </ul>
+
+    <h3>1.3 Capacidades principales</h3>
+    <table class="especificacion">
+        <caption>Resumen de lo que hace el aplicativo</caption>
+        <thead>
+            <tr><th style="width:36%">Capacidad</th><th style="width:30%">Dónde se usa</th><th>Detalle</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Captura contable</td>
+                <td>Módulo 1</td>
+                <td>Edición de los 50 saldos de la balanza (2023, 2024 y los movimientos de 2025) y de los
+                    parámetros del caso, con validación en vivo.</td>
+            </tr>
+            <tr>
+                <td>Estados financieros</td>
+                <td>Módulos 2, 3 y 4</td>
+                <td>Estado de resultados, balance general y estado de flujo de efectivo por el método
+                    indirecto, comparados entre 2024 y 2025.</td>
+            </tr>
+            <tr>
+                <td>Razones financieras</td>
+                <td>Módulo 5</td>
+                <td>Las 13 razones del caso, con semáforo contra el promedio de la industria y
+                    descomposición Du Pont del ROE.</td>
+            </tr>
+            <tr>
+                <td>Análisis comparativo</td>
+                <td>Módulo 6</td>
+                <td>Variaciones absolutas y porcentuales (análisis horizontal) y porcentajes sobre
+                    ventas netas o activo total (análisis vertical), con dos gráficos.</td>
+            </tr>
+            <tr>
+                <td>Indicadores</td>
+                <td>Módulo 7</td>
+                <td>Escudo fiscal, costo después de ISR, valor en libros y relación P/U, conciliación de
+                    ventas por producto, calidad de la utilidad y costo de la política de crédito.</td>
+            </tr>
+            <tr>
+                <td>Sustentación</td>
+                <td>Módulo 8</td>
+                <td>Las siete consignas del parcial respondidas con las cifras que produce el
+                    aplicativo, con puntos clave y tabla de respaldo.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>1.4 Arquitectura de la solución</h3>
+    <p>
+        La aplicación se organiza en cuatro capas. Conocerlas ayuda a interpretar cualquier
+        comportamiento inesperado y a ubicar dónde corregir un dato.
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:24%">Capa</th><th style="width:26%">Archivo</th><th>Responsabilidad</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>Presentación</td><td><code>index.html</code>, <code>css/styles.css</code>, <code>js/app.js</code></td>
+                <td>Menú, navegación, construcción del DOM de cada módulo y eventos de captura.</td>
+            </tr>
+            <tr>
+                <td>Reglas de presentación numérica</td><td><code>js/format.js</code></td>
+                <td>Fuente única de verdad del formato Panamá y del parser tolerante de importes.</td>
+            </tr>
+            <tr>
+                <td>Datos</td><td><code>js/data.js</code></td>
+                <td>Catálogo de las 50 cuentas, parámetros base, referencias de industria, lectura y
+                    escritura en <code>localStorage</code>.</td>
+            </tr>
+            <tr>
+                <td>Cálculo</td><td><code>js/engine.js</code></td>
+                <td>Motor financiero: estados, razones, Du Pont, indicadores y controles de validación.</td>
+            </tr>
+            <tr>
+                <td>Gráficos</td><td><code>js/charts.js</code></td>
+                <td>Gráficos de barras dibujados con la API Canvas, sin librerías externas.</td>
+            </tr>
+            <tr>
+                <td>Redacción</td><td><code>js/analysis.js</code></td>
+                <td>Texto de las respuestas a las consignas, generado en tiempo de ejecución a partir
+                    de los resultados del motor.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>1.5 Requisitos técnicos</h3>
+    <table class="datos">
+        <thead><tr><th style="width:26%">Requisito</th><th>Detalle</th></tr></thead>
+        <tbody>
+            <tr><td>Navegador</td><td>Chrome, Edge o Firefox actuales. La aplicación usa Canvas, <code>localStorage</code> y JavaScript sin compilador.</td></tr>
+            <tr><td>Node.js</td><td>Versión 18 o superior, sólo para instalar el servidor de desarrollo y ejecutar las pruebas.</td></tr>
+            <tr><td>Python 3</td><td>Opcional. Sirve como servidor estático alternativo si no se desea usar Node.js.</td></tr>
+            <tr><td>Conexión a Internet</td><td>No es necesaria. La aplicación funciona completamente en el equipo, sin servicios externos ni base de datos.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>1.6 Convenciones de este manual</h3>
+    <div class="caja caja-info">
+        <span class="rotulo">Cómo leer este manual</span>
+        <p>Los bloques con fondo <strong>verde</strong> indican pasos recomendados, los de fondo
+            <strong>ámbar</strong> señalancautions o advertencias, y los de fondo <strong>azul</strong>
+            contienen información de referencia que no necesita acción. Los recuadros con el título
+            <strong>«Para qué sirve»</strong> resumen la finalidad de cada módulo; son el punto de partida
+            si sólo se consulta el manual para preparar una exposición.</p>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 2. INSTALACIÓN -->
+<section id="cap2" class="nuevo-capitulo">
+    <h2>2. Instalación y puesta en marcha</h2>
+
+    <h3>2.1 Requisitos previos</h3>
+    <p>
+        Verifique que <strong>Node.js 18 o superior</strong> esté instalado. En una terminal de
+        comandos:
+    </p>
+    <pre><code>node --version
+npm --version</code></pre>
+    <p>
+        Si ambos comandos responden con un número de versión, el entorno está listo. No hace falta
+        instalar ninguna base de datos: la persistencia es local al navegador.
+    </p>
+
+    <h3>2.2 Instalación de las dependencias</h3>
+    <p>Sitúese en la carpeta raíz del proyecto y ejecute:</p>
+    <pre><code>cd ruta/al/proyecto/admi-fina
+npm install</code></pre>
+    <p>
+        Este paso descarga las tres dependencias de desarrollo declaradas en <code>package.json</code>:
+        <strong>Express</strong> (servidor estático), <strong>nodemon</strong> (recarga automática) y
+        <strong>jsdom</strong> (pruebas de interfaz). La instalación sólo se hace una vez.
+    </p>
+
+    <h3>2.3 Formas de ejecutar la aplicación</h3>
+    <table class="especificacion">
+        <caption>Maneras disponibles de levantar el aplicativo</caption>
+        <thead>
+            <tr><th style="width:24%">Comando</th><th style="width:22%">Dirección</th><th>Cuándo usarlo</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>npm run dev</code></td><td>http://localhost:8000</td>
+                <td><strong>Opción recomendada para trabajar.</strong> Levanta Express con nodemon: cada
+                    cambio en el código se recarga sin cerrar la terminal.</td>
+            </tr>
+            <tr>
+                <td><code>npm start</code></td><td>http://localhost:8000</td>
+                <td>Ejecución sin recarga automática. Es el modo indicado para la sustentación, porque
+                    el proceso no reinicia el servidor a mitad de la exposición.</td>
+            </tr>
+            <tr>
+                <td><code>python3 -m http.server 8000</code></td><td>http://localhost:8000</td>
+                <td>Alternativa cuando no se quiere instalar Node.js. El endpoint <code>/api/health</code>
+                    no está disponible en este modo.</td>
+            </tr>
+            <tr>
+                <td>Abrir <code>index.html</code></td><td><code>file://</code></td>
+                <td>Opción de último recurso. La aplicación funciona, pero el navegador puede bloquear
+                    el almacenamiento local según su política de seguridad.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>2.4 Verificación del arranque</h3>
+    <p>
+        Con el servidor levantado, abra <code>http://localhost:8000</code>. La pantalla debe mostrar el
+        encabezado pardo, el menú de ocho botones y el módulo 1 (Captura y validación) con la balanza
+        del caso ya cargada.
+    </p>
+    <p>Para comprobar que el backend responde, solicite el endpoint de salud:</p>
+    <pre><code>curl http://localhost:8000/api/health
+# {"status":"ok","app":"Altamira Financiero","timestamp":"..."}</code></pre>
+
+    <h3>2.5 Detener el servidor</h3>
+    <p>Vuelva a la terminal donde se ejecuta el comando y pulse <kbd>Ctrl</kbd> + <kbd>C</kbd>. El mensaje
+        <code>🚀 Altamira Financiero corriendo en http://localhost:8000</code> confirma el arranque
+        correcto.</p>
+
+    <h3>2.6 Problemas frecuentes de arranque</h3>
+    <table class="datos">
+        <thead><tr><th style="width:30%">Síntoma</th><th style="width:32%">Causa</th><th>Solución</th></tr></thead>
+        <tbody>
+            <tr><td><code>Error: Cannot find module 'express'</code></td><td>Las dependencias no están instaladas.</td><td>Ejecute <code>npm install</code> en la carpeta del proyecto.</td></tr>
+            <tr><td><code>EADDRINUSE: address already in use :::8000</code></td><td>El puerto 8000 ya está ocupado.</td><td>Cierre la otra instancia o arranque con <code>PORT=8100 npm start</code>.</td></tr>
+            <tr><td>La página se ve sin estilos</td><td>Se abrió el archivo con una ruta distinta a la del servidor.</td><td>Use siempre <code>http://localhost:8000</code> en lugar de rutas locales.</td></tr>
+            <tr><td>Los datos guardados desaparecieron</td><td>Se limpió el almacenamiento del navegador o se cambió de puerto/origen.</td><td>Vuelva a cargar el caso base con el botón <strong>Restaurar caso base</strong>.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 3. INTERFAZ -->
+<section id="cap3" class="nuevo-capitulo">
+    <h2>3. Descripción general de la interfaz</h2>
+
+    <h3>3.1 Anatomía de la pantalla</h3>
+    <p>
+        La aplicación presenta siempre las mismas cuatro zonas, en el mismo orden, sea cual sea el
+        módulo abierto. Reconocerlas evita perder tiempo buscando dónde está un control.
+    </p>
+    <table class="especificacion">
+        <caption>Las cuatro zonas de la interfaz</caption>
+        <thead>
+            <tr><th style="width:22%">Zona</th><th style="width:26%">Dónde está</th><th>Función</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Encabezado</td><td>Banda superior</td>
+                <td>Identifica a la empresa y a la aplicación. Es fijo: no cambia al cambiar de módulo.</td>
+            </tr>
+            <tr>
+                <td>Menú de módulos</td><td>Fila de botones bajo el encabezado</td>
+                <td>La navegación principal. El botón del módulo activo queda resaltado en color
+                    pardo. Los módulos se recargan al instante.</td>
+            </tr>
+            <tr>
+                <td>Área de contenido</td><td>Centro de la pantalla</td>
+                <td>Todo lo que se ve aquí depende del módulo seleccionado: tablas, alertas, filtros,
+                    gráficos y tarjetas.</td>
+            </tr>
+            <tr>
+                <td>Pie de página</td><td>Franja inferior</td>
+                <td>Crédito institucional. Es puramente informativo.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <figure>
+        <img src="img/menu.png" alt="Barra de navegación con los ocho módulos del aplicativo">
+        <figcaption><strong>Figura 1.</strong> El menú principal. Los ocho módulos están siempre visibles;
+            el activo se resalta en color pardo. No hay menús anidados: la navegación es de un solo nivel.</figcaption>
+    </figure>
+
+    <h3>3.2 El menú de módulos</h3>
+    <table class="especificacion">
+        <caption>Los ocho módulos y su finalidad</caption>
+        <thead>
+            <tr><th style="width:6%">N.º</th><th style="width:28%">Módulo</th><th>Para qué sirve</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>1</td><td>Captura y validación</td><td>Editar la balanza y los parámetros, y comprobar que los datos capturados son consistentes antes de analizarlos.</td></tr>
+            <tr><td>2</td><td>Estado de resultados</td><td>Ver la rentabilidad del ejercicio: ventas netas, costos, gastos, utilidad antes y después de impuestos.</td></tr>
+            <tr><td>3</td><td>Balance comparativo</td><td>Ver la situación patrimonial: qué se tiene, qué se debe y cuánto capital contable existe.</td></tr>
+            <tr><td>4</td><td>Flujo de efectivo</td><td>Ver de dónde salió y a dónde fue el dinero: operación, inversión, financiamiento y flujo libre.</td></tr>
+            <tr><td>5</td><td>Razones y Du Pont</td><td>Evaluar el desempeño frente al promedio de la industria y descomponer el ROE en sus tres factores.</td></tr>
+            <tr><td>6</td><td>Análisis horizontal y vertical</td><td>Medir qué cambió respecto del año anterior y cómo se estructura cada estado.</td></tr>
+            <tr><td>7</td><td>Indicadores complementarios</td><td>Calcular los indicadores exigidos por las consignas: escudo fiscal, P/U, calidad de la utilidad, costo del crédito.</td></tr>
+            <tr><td>8</td><td>Preguntas de análisis</td><td>Disponer de las siete respuestas redactadas para la ronda de sustentación, con cifras y puntos clave.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.3 Paleta y convenciones visuales</h3>
+    <p>
+        La paleta es sobria e institucional: pardo cobrizo para la marca, azul petróleo para los
+        títulos de sección y una escala de grises cálidos para las superficies. Reconocer los colores
+        permite identificar de un vistazo si un bloque es un título, un subtítulo o un dato.
+    </p>
+    <table class="paleta">
+        <thead><tr><th class="muestra"></th><th style="width:30%">Color</th><th>Uso en la interfaz</th></tr></thead>
+        <tbody>
+            <tr><td class="muestra"><span style="background:#6E2500"></span></td><td>Pardo cobrizo</td><td>Encabezado, menú, botón activo, títulos de capítulo de este manual.</td></tr>
+            <tr><td class="muestra"><span style="background:#4F1900"></span></td><td>Pardo oscuro</td><td>Franja superior de la portada y títulos de sección dentro de los módulos.</td></tr>
+            <tr><td class="muestra"><span style="background:#903A03"></span></td><td>Pardo medio</td><td>Texto de los encabezados de tabla y detalles de la interfaz.</td></tr>
+            <tr><td class="muestra"><span style="background:#005370"></span></td><td>Azul petróleo</td><td>Título del módulo activo y títulos de nivel 4.</td></tr>
+            <tr><td class="muestra"><span style="background:#FBF8F6"></span></td><td>Superficie</td><td>Fondo de las tarjetas de resumen, de las barras de filtro y de las filas alternas.</td></tr>
+            <tr><td class="muestra"><span style="background:#DCD2CE"></span></td><td>Gris cálido</td><td>Bordes de tabla y separadores.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.4 Semáforos</h3>
+    <p>
+        El módulo 5 compara cada razón contra el promedio de la industria. La comparación se expresa
+        con un punto de color y una palabra, nunca con un valor numérico ambiguo.
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:22%">Indicador</th><th style="width:30%">Texto en pantalla</th><th>Significado</th></tr></thead>
+        <tbody>
+            <tr><td><span class="semaforo"><span class="fav">●</span> Favorable</span></td><td>Verde</td><td>El valor de la empresa es mejor que la referencia de industria, según el criterio de la razón.</td></tr>
+            <tr><td><span class="semaforo"><span class="des">●</span> Desfavorable</span></td><td>Rojo</td><td>El valor de la empresa es peor que la referencia de industria.</td></tr>
+            <tr><td><span class="semaforo"><span class="igu">●</span> Igual a referencia</span></td><td>Ámbar</td><td>El valor coincide con la referencia dentro de la tolerancia del motor.</td></tr>
+            <tr><td><span class="semaforo"><span class="nda">Sin datos</span></td><td>Gris</td><td>La razón no es calculable (divisor en cero o falta un dato). Nunca se marca como favorable ni desfavorable.</td></tr>
+        </tbody>
+    </table>
+    <div class="caja caja-aviso">
+        <span class="rotulo">Criterio de cada razón</span>
+        <p>Una razón no es «buena» o «mala» en abstracto: lo es según el sentido en que mejora. El
+            módulo 5 muestra, en la última columna, si el resultado favorable es <strong>mayor</strong>
+            o <strong>menor</strong> que la referencia. Por ejemplo, un periodo promedio de cobranza
+            menor es favorable y uno mayor es desfavorable.</p>
+    </div>
+
+    <h3>3.5 Tipos de fila en las tablas</h3>
+    <table class="datos">
+        <thead><tr><th style="width:26%">Estilo de fila</th><th>Significado</th></tr></thead>
+        <tbody>
+            <tr><td>Fila normal</td><td>Partida o cuenta individual.</td></tr>
+            <tr><td>Fila de detalle</td><td>Renglón desglosado de un total, como cada uno de los doce gastos de operación.</td></tr>
+            <tr><td>Fila de subtotal</td><td>Suma de las filas anteriores. Se destaca tipográficamente.</td></tr>
+            <tr><td>Fila de total</td><td>Resultado final de un bloque (total de activos, utilidad neta, ROE).</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.6 Cifras no calculables: la marca «N/D»</h3>
+    <p>
+        Cuando un indicador no puede calcularse, la aplicación escribe <strong>«N/D»</strong> (no
+        disponible) seguido del motivo exacto. Esta es una decisión deliberada: es preferible
+        declarar que un dato falta a mostrar un cero engañoso o un «infinito». Ejemplos reales:
+        <em>«N/D · acciones comunes en cero»</em>, <em>«N/D · días comerciales en cero»</em>,
+        <em>«N/D · falta precio de mercado»</em>.
+    </p>
+
+    <h3>3.7 Persistencia de los datos</h3>
+    <p>
+        Los cambios se guardan en el <strong>almacenamiento local del navegador</strong>, bajo la clave
+        <code>altamira_data</code>. Las consecuencias prácticas son tres:
+    </p>
+    <ul>
+        <li>Los datos persisten al cerrar y reabrir el navegador, en el mismo equipo y el mismo
+            navegador.</li>
+        <li>Los datos <strong>no</strong> se comparten entre equipos ni entre navegadores distintos:
+            no hay sincronización en la nube.</li>
+        <li>El botón <strong>Restaurar caso base</strong> borra esa clave y devuelve los datos
+            originales del parcial.</li>
+    </ul>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 4. CAPTURA -->
+<section id="cap4" class="nuevo-capitulo">
+    <h2>4. Convenciones de captura de datos</h2>
+    <p>
+        Todo lo que se escribe en el aplicativo pasa por las mismas reglas. Este capítulo las reúne
+        porque se aplican en el módulo 1 y condicionan el resultado de todos los demás.
+    </p>
+
+    <h3>4.1 Formato numérico (Panamá)</h3>
+    <p>
+        Los importes se muestran siempre con el formato numérico panameño, que la aplicación define
+        en un único archivo (<code>js/format.js</code>) para que ninguna pantalla se desvíe:
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:38%">Regla</th><th>Valor</th></tr></thead>
+        <tbody>
+            <tr><td>Separador de millares</td><td>Coma (<code>,</code>)</td></tr>
+            <tr><td>Separador decimal</td><td>Punto (<code>.</code>)</td></tr>
+            <tr><td>Decimales monetarios</td><td>Dos, siempre</td></tr>
+            <tr><td>Moneda</td><td>Dólar estadounidense (USD)</td></tr>
+        </tbody>
+    </table>
+    <pre><code>1,000.00      10,500.75      125,000.00      1,500,000.99</code></pre>
+
+    <h3>4.2 Cómo escribir un importe</h3>
+    <p>
+        El formato es <strong>sólo visual</strong>: lo que se guarda y lo que calcula el motor siguen
+        siendo el número sin separadores. Al escribir, la aplicación acepta varias formas:
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:36%">Lo que escribe</th><th style="width:28%">Cómo lo interpreta</th><th>Resultado</th></tr></thead>
+        <tbody>
+            <tr><td><code>1335000</code></td><td>Número sin separadores</td><td>1,335,000.00</td></tr>
+            <tr><td><code>1,335,000.00</code></td><td>Formato Panamá</td><td>1,335,000.00</td></tr>
+            <tr><td><code>1.335.000,00</code></td><td>Formato europeo</td><td>1,335,000.00</td></tr>
+            <tr><td><code>USD 1,335,000</code></td><td>Con símbolo de moneda</td><td>1,335,000.00</td></tr>
+            <tr><td><code>-25,000</code> o <code>(25,000)</code></td><td>Signo contable</td><td>−25,000.00</td></tr>
+            <tr><td><code>abc</code></td><td>Texto no numérico</td><td><strong>Rechazado.</strong> El campo se marca en rojo y la captura no se guarda.</td></tr>
+        </tbody>
+    </table>
+    <div class="caja caja-aviso">
+        <span class="rotulo">Regla de seguridad</span>
+        <p>Un importe que no se puede interpretar <strong>aborta la captura completa</strong>. Es
+            preferible no guardar a guardar un valor mal interpretado: un error de un centavo
+            propagado al balance y a las razones invalidaría todo el análisis.</p>
+    </div>
+
+    <h3>4.3 Reglas por columna</h3>
+    <table class="especificacion">
+        <caption>Qué significa cada columna de la balanza</caption>
+        <thead>
+            <tr><th style="width:22%">Columna</th><th style="width:26%">Significado</th><th>Si se deja vacía</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Saldo 2023</td><td>Saldo final de la cuenta a diciembre de 2023.</td>
+                <td>Se guarda como vacío: el caso no aporta saldo para ese año. Si escribe <code>0</code>, se guarda un cero explícito.</td></tr>
+            <tr><td>Saldo 2024</td><td>Saldo final de la cuenta a diciembre de 2024.</td>
+                <td>Igual que 2023.</td></tr>
+            <tr><td>Debe 2025</td><td>Movimiento deudor acumulado durante 2025.</td>
+                <td>Equivale a cero.</td></tr>
+            <tr><td>Haber 2025</td><td>Movimiento acreedor acumulado durante 2025.</td>
+                <td>Equivale a cero.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>4.4 Parámetros del caso</h3>
+    <p>
+        Los parámetros no son saldos contables: son las hipótesis del caso que alimentan los
+        indicadores. Se editan en la parte inferior del módulo 1.
+    </p>
+    <table class="especificacion">
+        <caption>Parámetros y su regla de validación</caption>
+        <thead>
+            <tr><th style="width:26%">Parámetro</th><th style="width:18%">Valor base</th><th>Regla</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Acciones comunes</td><td>200,000</td><td>Debe ser mayor que cero. Si es cero o inválido, el aplicativo conserva el valor anterior e informa del motivo.</td></tr>
+            <tr><td>Valor nominal</td><td>5.00</td><td>Debe ser mayor que cero.</td></tr>
+            <tr><td>ISR</td><td>25.00 %</td><td>Porcentaje entre 0 y 100. Fuera de ese rango se conserva el valor anterior.</td></tr>
+            <tr><td>Días comerciales</td><td>360</td><td>Debe ser mayor que cero. Es el divisor del periodo promedio de cobranza.</td></tr>
+            <tr><td>Unidades y precio de garrafones</td><td>1,160,000 × 4.50</td><td>No negativos. Alimentan la conciliación de ventas por producto.</td></tr>
+            <tr><td>Unidades y precio de cubetas</td><td>480,000 × 9.00</td><td>No negativos.</td></tr>
+            <tr><td>Precio de mercado por acción</td><td>Vacío</td><td><strong>Opcional.</strong> Si se deja vacío, la relación P/U se presenta como «N/D · falta precio de mercado».</td></tr>
+        </tbody>
+    </table>
+
+    <h3>4.5 Divisores protegidos</h3>
+    <p>
+        Todas las divisiones del motor están protegidas. Un divisor en cero produce
+        <em>«N/D · &lt;motivo&gt;»</em> y nunca un <code>Infinity</code> ni un semáforo engañoso. Los
+        tres divisores que más se vigilan son las <strong>acciones comunes</strong>, los <strong>días
+        comerciales</strong> y los <strong>gastos por intereses</strong>.
+    </p>
+
+    <h3>4.6 Guardar cambios</h3>
+    <p>
+        El botón <strong>Guardar cambios</strong> (módulo 1) lee todos los campos, valida los
+        importes, aplica los parámetros aceptados y escribe el resultado en el almacenamiento local.
+        Después de guardar, el módulo se vuelve a dibujar con los controles de validación recalculados.
+    </p>
+    <p>
+        <strong>Los cambios no se aplican en los otros módulos hasta que se pulse el botón.</strong>
+        Editar un campo y navegar a otro módulo sin guardar deja la captura sin confirmar.
+    </p>
+
+    <h3>4.7 Restaurar caso base</h3>
+    <p>
+        El botón <strong>Restaurar caso base</strong> elimina los datos guardados en el navegador y
+        recupera los 50 saldos y los parámetros originales del parcial. Pide confirmación antes de
+        ejecutar. Es el botón que se usa al terminar una demostración.
+    </p>
+
+    <h3>4.8 Exportar CSV</h3>
+    <p>
+        <strong>Exportar CSV</strong> descarga la balanza actual como archivo de texto. Las columnas
+        numéricas se escriben <strong>sin separadores</strong> para que el archivo siga siendo legible
+        por una hoja de cálculo y vuelva a importarse sin pérdida. Sirve como respaldo del trabajo y
+        como punto de partida para una edición externa.
+    </p>
+
+    <h3>4.9 Importar CSV</h3>
+    <p>
+        <strong>Importar CSV</strong> carga un archivo con las siguientes columnas, en este orden:
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:26%">Columna</th><th style="width:34%">Contenido</th><th>Obligatoria</th></tr></thead>
+        <tbody>
+            <tr><td><code>id</code></td><td>Identificador de la cuenta (1 a 50).</td><td>Sí</td></tr>
+            <tr><td><code>cuenta</code></td><td>Nombre de la cuenta.</td><td>Sí</td></tr>
+            <tr><td><code>grupo</code></td><td>Grupo contable que asigna la cuenta al estado correspondiente.</td><td>Sí</td></tr>
+            <tr><td><code>naturaleza</code></td><td><code>D</code> (deudora) o <code>H</code> (acreedora).</td><td>Sí</td></tr>
+            <tr><td><code>saldo_2023</code></td><td>Saldo a diciembre de 2023.</td><td>No</td></tr>
+            <tr><td><code>saldo_2024</code></td><td>Saldo a diciembre de 2024.</td><td>No</td></tr>
+            <tr><td><code>debe_2025</code></td><td>Movimiento deudor de 2025.</td><td>No</td></tr>
+            <tr><td><code>haber_2025</code></td><td>Movimiento acreedor de 2025.</td><td>No</td></tr>
+        </tbody>
+    </table>
+    <p>
+        El importador acepta importes con o sin separadores y campos entrecomillados. Si alguna fila
+        tiene un importe ilegible, <strong>la importación se rechaza completa</strong> y la aplicación
+        informa de cada fila problemática: no se aplica un archivo a medias.
+    </p>
+
+    <h3>4.10 Controles de validación automática</h3>
+    <p>
+        El módulo 1 ejecuta seis controles en cada redibujo. Son la red de seguridad del aplicativo:
+        avisan cuando la captura no es contable antes de que un resultado equivocado llegue a la
+        sustentación.
+    </p>
+    <table class="especificacion">
+        <caption>Los seis controles de integridad</caption>
+        <thead>
+            <tr><th style="width:26%">Control</th><th style="width:16%">Severidad</th><th>Qué verifica</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Balanza 2025</td><td>Error</td><td>Que la suma del Debe sea igual a la suma del Haber de 2025.</td></tr>
+            <tr><td>Balance 2025</td><td>Error</td><td> que el total de activos sea igual a la suma de pasivos y capital contable.</td></tr>
+            <tr><td>Caja 2024 y 2025</td><td>Error</td><td>Que la caja inicial más la variación de los tres flujos coincida con la caja final capturada.</td></tr>
+            <tr><td>ISR frente a cuenta 27</td><td>Advertencia</td><td>Que el impuesto sobre la renta calculado coincida con el registrado en la cuenta 27.</td></tr>
+            <tr><td>Ventas por producto</td><td>Advertencia</td><td>Que unidades × precio de garrafones y cubetas sume las ventas brutas de la cuenta 50.</td></tr>
+            <tr><td>Sin observaciones</td><td>Confirmación</td><td>Cuando todo cuadra, la aplicación lo dice de forma explícita en lugar de mostrar un panel vacío.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 5. MÓDULO 1 -->
+<section id="cap5" class="nuevo-capitulo">
+    <h2>5. Módulo 1 — Captura y validación de datos</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 1 de 8</span>Menú principal → «1. Captura y validación»</p>
+
+    <figure>
+        <img src="img/mod1.png" alt="Módulo de captura: alertas, resúmenes, acciones y balanza de 50 cuentas">
+        <figcaption><strong>Figura 2.</strong> Módulo 1. De arriba abajo: los controles de validación, las
+            dos tarjetas de resumen, la barra de acciones, la nota de formato y la balanza editable.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>5.1 Qué es</h3>
+            <p>
+                Es la única pantalla del aplicativo donde se escriben datos. Contiene la balanza de
+                50 cuentas con sus cuatro columnas numéricas y el formulario de parámetros del caso.
+                Es también el módulo donde se muestran los resultados de los seis controles de
+                integridad.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para <strong>alimentar el motor de cálculo</strong> y para <strong>garantizar que los
+                    datos capturados sean contablemente consistentes</strong> antes de que se analicen.
+                Sin una captura correcta y validada, ninguno de los siete módulos restantes produce un
+                resultado defendible: todos ellos leen de aquí.</p>
+            </div>
+
+            <h3>5.2 Qué muestra</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:26%">Elemento</th><th>Descripción</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Alertas de validación</td><td>Panel superior con el resultado de los seis controles. Errores en rojo, advertencias en ámbar y confirmación en verde.</td></tr>
+                    <tr><td>Resumen balanza 2025</td><td>Tarjeta con el total Debe, el total Haber y su diferencia.</td></tr>
+                    <tr><td>Resumen balance 2025</td><td>Tarjeta con el total de activos, la suma de pasivos y capital y su diferencia.</td></tr>
+                    <tr><td>Barra de acciones</td><td>Botones <strong>Guardar cambios</strong>, <strong>Restaurar caso base</strong>, <strong>Exportar CSV</strong> e <strong>Importar CSV</strong>.</td></tr>
+                    <tr><td>Nota de formato</td><td>Recordatorio permanente del formato Panamá y de su carácter meramente visual.</td></tr>
+                    <tr><td>Balanza</td><td>Tabla de 50 filas con ID, cuenta, grupo, saldo 2023, saldo 2024, debe 2025 y haber 2025. Todos los importes son editables.</td></tr>
+                    <tr><td>Parámetros del caso</td><td>Acciones, valor nominal, ISR, días comerciales, productos y precio de mercado por acción.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>5.3 Cómo se usa</h3>
+            <ol class="pasos">
+                <li><strong>Revise el panel de alertas</strong> en la parte superior. Si aparece la
+                    confirmación verde, la captura actual está consistente.</li>
+                <li><strong>Edite los importes</strong> directamente en la tabla. Cada celda acepta el
+                    formato Panamá o un número simple; un valor ilegible se marca en rojo de inmediato.</li>
+                <li><strong>Ajuste los parámetros</strong> en la parte inferior, si el caso lo requiere.</li>
+                <li><strong>Pulse «Guardar cambios».</strong> La aplicación valida los importes, aplica
+                    los parámetros válidos y vuelve a dibujar el módulo con los controles recalculados.</li>
+                <li><strong>Verifique el resultado</strong> en los módulos 2 a 8: todo se recalcula con
+                    la nueva captura.</li>
+            </ol>
+
+            <h3>5.4 Notas de operación</h3>
+            <ul>
+                <li>Un campo vacío en las columnas 2023 y 2024 significa «el caso no aporta saldo para
+                    ese año». Si escribe <code>0</code>, se guarda un cero explícito, que no es lo mismo.</li>
+                <li>En las columnas de 2025 ambos lados son magnitudes: un campo vacío equivale a cero.</li>
+                <li>Si un parámetro es rechazado (por ejemplo, acciones en cero), el aplicativo
+                    <strong>conserva el valor anterior</strong> y lo comunica en un aviso ámbar; no borra
+                    el dato ni detiene el guardado del resto.</li>
+                <li>El <strong>grupo contable</strong> de cada cuenta determina en qué partida del
+                    balance aparece. Cambiarlo reubica la cuenta en los estados financieros.</li>
+                <li>El botón «Restaurar caso base» es la forma más rápida de volver al punto de partida
+                    durante una demostración.</li>
+            </ul>
+        </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 6. MÓDULO 2 -->
+<section id="cap6" class="nuevo-capitulo">
+    <h2>6. Módulo 2 — Estado de resultados comparativo</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 2 de 8</span>Menú principal → «2. Estado de resultados»</p>
+
+    <figure>
+        <img src="img/mod2.png" alt="Estado de resultados comparativo 2024 y 2025">
+        <figcaption><strong>Figura 3.</strong> Estado de resultados. Las filas de subtotal y total están
+            tipográficamente diferenciadas para seguir la estructura del estado.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>6.1 Qué es</h3>
+            <p>
+                Presenta el estado de resultados (estado de resultados o cuenta de resultados) de los
+                dos años comparados, 2024 y 2025, en una sola tabla de dos columnas.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para medir <strong>la rentabilidad de la operación</strong>: cuánto прода la
+                    empresa, cuánto le cuesta producirlo, cuánto gasta en operación y qué utilidad
+                    queda después de impuestos. Es la base de casi todas las razones de rentabilidad
+                    (margen, ROA, ROE) y de la lectura del flujo de efectivo del módulo 4.</p>
+            </div>
+
+            <h3>6.2 Partidas que presenta</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:34%">Partida</th><th style="width:18%">Tipo</th><th>Qué mide</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Ventas brutas</td><td>Detalle</td><td>Ingreso total por ventas antes de deducciones (cuenta 50).</td></tr>
+                    <tr><td>Devoluciones y descuentos</td><td>Detalle</td><td>Ventas devueltas o_Readjusted por descuentos (cuenta 13).</td></tr>
+                    <tr><td>Ventas netas</td><td>Subtotal</td><td>Ventas brutas menos devoluciones. Es la base de casi todas las razones.</td></tr>
+                    <tr><td>Costo de materiales</td><td>Detalle</td><td>Materia prima consumida (cuenta 8).</td></tr>
+                    <tr><td>Mano de obra directa</td><td>Detalle</td><td>Remuneración de la mano de obra directa (cuenta 34).</td></tr>
+                    <tr><td>Costos indirectos</td><td>Detalle</td><td>Costos indirectos de fabricación (cuenta 9).</td></tr>
+                    <tr><td>Costo de ventas</td><td>Subtotal</td><td>Suma de los tres componentes anteriores.</td></tr>
+                    <tr><td>Utilidad bruta</td><td>Subtotal</td><td>Ventas netas menos costo de ventas: lo que queda para cubrir los gastos de operación.</td></tr>
+                    <tr><td>Gastos de operación</td><td>Subtotal</td><td>Suma de los doce gastos de operación del caso.</td></tr>
+                    <tr><td>Utilidad de operación (UAII)</td><td>Subtotal</td><td>Utilidad bruta menos gastos de operación, antes de impuestos e intereses.</td></tr>
+                    <tr><td>Ingresos financieros</td><td>Detalle</td><td>Rendimientos de inversiones (cuenta 29).</td></tr>
+                    <tr><td>Gastos por intereses</td><td>Detalle</td><td>Intereses pagados (cuenta 25). Se muestran en negativo.</td></tr>
+                    <tr><td>Pérdidas extraordinarias</td><td>Detalle</td><td>Pérdidas fuera de la operación (cuenta 39).</td></tr>
+                    <tr><td>Utilidad antes de impuestos (UAI)</td><td>Subtotal</td><td>UAII más ingresos financieros menos intereses y pérdidas extraordinarias.</td></tr>
+                    <tr><td>ISR del periodo</td><td>Detalle</td><td>Impuesto sobre la renta calculado sobre la UAI, al porcentaje capturado. Se muestra en negativo.</td></tr>
+                    <tr><td>Utilidad neta</td><td>Total</td><td>Utilidad después de impuestos. Es el número que se compara contra la industria.</td></tr>
+                    <tr><td>Utilidad por acción</td><td>Total</td><td>Utilidad neta dividida entre las acciones comunes. Muestra «N/D» si las acciones están en cero.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>6.3 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Abra el módulo 2 desde el menú.</li>
+                <li>Recorra la tabla de arriba abajo: cada subtotal es el resultado de las filas que
+                    tiene encima, lo que permite seguir la aritmética con el dedo.</li>
+                <li>Compare la columna 2025 contra la columna 2024 y localize el punto donde la
+                    utilidad se degrada.</li>
+                <li>Para saber <em>por qué</em> cambió, use el módulo 6, que cuantifica la variación
+                    absoluta y porcentual de cada partida.</li>
+            </ol>
+
+            <div class="caja caja-util">
+                <span class="rotulo">Precisión contable</span>
+                <p>El ISR se registra al centavo con redondeo contable (half-up), no con el redondeo
+                    binario de <code>toFixed</code>. La utilidad neta descuenta el impuesto una sola
+                    vez, sobre la base ya redondeada, de modo que el resultado cierra exactamente.</p>
+            </div>
+        </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 7. MÓDULO 3 -->
+<section id="cap7" class="nuevo-capitulo">
+    <h2>7. Módulo 3 — Balance general comparativo</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 3 de 8</span>Menú principal → «3. Balance comparativo»</p>
+
+    <figure>
+        <img src="img/mod3.png" alt="Balance general comparativo 2024 y 2025">
+        <figcaption><strong>Figura 4.</strong> Balance general. Los tres bloques de activos, los tres de
+            pasivos y capital, y la conciliación de utilidades retenidas.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>7.1 Qué es</h3>
+            <p>
+                Muestra la posición patrimonial de la empresa al cierre de 2024 y de 2025: qué activos
+                posee, qué pasivos tiene y cómo está formado el capital contable, con la conciliación
+                de las utilidades retenidas.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para responder <strong>«qué tiene la empresa y quién lo financia»</strong>. Es la
+                    fuente de las razones de liquidez, utilización de activos y utilización de deudas,
+                    y del multiplicador del capital en el sistema Du Pont. También es donde se detecta
+                el descuadre del balance: el total de activos debe ser igual al total de pasivos más
+                capital.</p>
+            </div>
+
+            <h3>7.2 Bloques que presenta</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:30%">Bloque</th><th>Contenido</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Activos circulantes</td><td>Caja y bancos, valores negociables, cuentas por cobrar netas, inventario total y gastos pagados por anticipado.</td></tr>
+                    <tr><td>Activos fijos netos</td><td>Activos fijos al costo (terrenos, edificios, maquinaria, equipo de transporte y mobiliario) menos la depreciación acumulada.</td></tr>
+                    <tr><td>Otros activos netos</td><td>Activos intangibles menos amortización acumulada, más las inversiones a largo plazo.</td></tr>
+                    <tr><td>Total activos</td><td>Suma de los tres bloques anteriores.</td></tr>
+                    <tr><td>Pasivos circulantes</td><td>Proveedores, documentos por pagar, gastos acumulados por pagar, ISR por pagar, porción corriente de la deuda a largo plazo y dividendos por pagar.</td></tr>
+                    <tr><td>Pasivos a largo plazo</td><td>Préstamo bancario a largo plazo y bonos por pagar.</td></tr>
+                    <tr><td>Capital contable</td><td>Capital común, capital pagado en exceso del valor nominal y utilidades retenidas al cierre.</td></tr>
+                    <tr><td>Conciliación de retenidas</td><td>Retenidas al inicio + utilidad neta − dividendos declarados = retenidas al cierre.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>7.3 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Verifique que <strong>Total activos</strong> y <strong>Total pasivos y capital</strong>
+                    coinciden. Si no coinciden, el módulo 1 mostrará la alerta «Balance 2025
+                    descuadrado».</li>
+                <li>Compare la estructura de 2024 con la de 2025 y observe cómo cambió la proporción
+                    entre pasivos y capital (el gráfico del módulo 6 lo cuantifica).</li>
+                <li>Recorra la conciliación de retenidas: explica de dónde sale la utilidad acumulada
+                    y cuánto se repartió a los accionistas.</li>
+            </ol>
+
+            <div class="caja caja-info">
+                <span class="rotulo">Valores en negativo</span>
+                <p>Las cuentas correctoras —estimación para cuentas incobrables, depreciación
+                    acumulada y amortización acumulada— se muestran en negativo porque así es como
+                    aparecen en el balance. El motor ya resta su valor; por eso conviene no
+                    «arreglarlos» escribiéndolos positivos.</p>
+            </div>
+        </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 8. MÓDULO 4 -->
+<section id="cap8" class="nuevo-capitulo">
+    <h2>8. Módulo 4 — Estado de flujo de efectivo</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 4 de 8</span>Menú principal → «4. Flujo de efectivo»</p>
+
+    <figure>
+        <img src="img/mod4.png" alt="Estado de flujo de efectivo por el método indirecto">
+        <figcaption><strong>Figura 5.</strong> Flujo de efectivo. Cada año se presenta en su propio
+            bloque, con las tres secciones de actividades y el cierre de caja.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>8.1 Qué es</h3>
+            <p>
+                Reconstruye, para cada uno de los dos años, el flujo de efectivo por el
+                <strong>método indirecto</strong>: parte de la utilidad neta y la ajusta por los
+                conceptos que no mueven caja, para llegar al efectivo generado por la operación.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para distinguir <strong>ganancia de efectivo</strong>. Una empresa puede reportar
+                    utilidades y, al mismo tiempo, tener menos caja en el banco. Este módulo explica en
+                    qué sección (operación, inversión o financiamiento) aparece cada movimiento y
+                    si la empresa generó suficiente flujo libre para financiar su crecimiento y pagar
+                    dividendos sin(comprometerse con la deuda).</p>
+            </div>
+
+            <h3>8.2 Secciones del estado</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:28%">Sección</th><th style="width:24%">Partidas</th><th>Significado</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Operación</td>
+                        <td>Utilidad neta, depreciación, amortización, variaciones de cartera, inventarios, pagos anticipados, proveedores, gastos acumulados e ISR por pagar</td>
+                        <td>El efectivo generado por el negocio central, sin contar la estructura de capital ni las compras de activos.</td>
+                    </tr>
+                    <tr>
+                        <td>Inversión</td>
+                        <td>Compra de activos fijos, compra de intangibles, venta neta de valores negociables, movimiento neto de inversiones a largo plazo</td>
+                        <td>El efectivo aplicado en la compra y venta de activos de largo plazo.</td>
+                    </tr>
+                    <tr>
+                        <td>Financiamiento</td>
+                        <td>Aumento de documentos por pagar, préstamo a largo plazo, movimiento de bonos, dividendos pagados</td>
+                        <td>El efectivo proveniente de la deuda y el repartido a los accionistas.</td>
+                    </tr>
+                    <tr>
+                        <td>Cierre</td>
+                        <td>Variación neta de caja, caja inicial, caja final y flujo de efectivo libre</td>
+                        <td>El resultado: cuánto cambió la caja y cuánto efectivo libre quedó tras
+                            financiar los activos fijos y los dividendos.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>8.3 El flujo de efectivo libre</h3>
+            <p>
+                Es la cifra clave del módulo y la que responde la primera consigna del parcial:
+            </p>
+            <pre><code>Flujo de efectivo libre = Flujo de operación
+                     − Compra de activos fijos
+                     − Dividendos pagados</code></pre>
+            <p>
+                Un flujo libre negativo significa que la empresa no generó suficiente efectivo para
+                financiar su crecimiento y sus distribuciones, y que tuvo que recurrir a deuda.
+            </p>
+
+            <h3>8.4 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Ubique el <strong>flujo neto de operación</strong>: es el efectivo que produjo el
+                    negocio.</li>
+                <li>Observe el <strong>flujo neto de inversión</strong>: normalmente negativo cuando la
+                    empresa está creciendo.</li>
+                <li>Observe el <strong>flujo neto de financiamiento</strong>: si es positivo, la
+                    empresa financió su operación con deuda.</li>
+                <li>Termine en la <strong>caja final</strong> y en el <strong>flujo de efectivo
+                    libre</strong>, que resume la situación.</li>
+            </ol>
+
+            <div class="caja caja-util">
+                <span class="rotulo">Control de caja</span>
+                <p>El módulo 4 y el módulo 1 están conectados por un control: la caja inicial más la
+                    variación de los tres flujos debe producir exactamente la caja final capturada en
+                    la balanza. Si no coincide, el módulo 1 avisa con «Caja 2025 descuadrada», lo que
+                    señala un error de captura en caja o bancos.</p>
+            </div>
+        </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ 9. MÓDULO 5 -->
+<section id="cap9" class="nuevo-capitulo">
+    <h2>9. Módulo 5 — Razones financieras y sistema Du Pont</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 5 de 8</span>Menú principal → «5. Razones y Du Pont»</p>
+
+    <figure>
+        <img src="img/mod5.png" alt="Razones financieras con filtros por categoría y semáforo">
+        <figcaption><strong>Figura 6.</strong> Módulo 5. La barra de filtros, el resumen de estados y la
+            tabla con el valor de cada año, su semáforo y la referencia de industria.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>9.1 Qué es</h3>
+            <p>
+                Calcula las trece razones financieras del caso, las compara con el promedio de la
+                industria y clasifica el resultado con un semáforo. Debajo, descompone el retorno sobre
+                el capital (ROE) en sus tres factores y muestra cuánto aportó cada uno a la variación
+                entre 2024 y 2025.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para <strong>traducir las cifras en diagnóstico</strong>: las razones resumen el
+                    desempeño en términos comparables con la industria, y el Du Pont señala si la
+                    variación del ROE viene de la operación (margen y rotación) o del financiamiento
+                    (apalancamiento). Es el módulo que sostiene las cuatro categorías que exige la
+                    consigna 4.2.a.</p>
+            </div>
+
+            <h3>9.2 Los filtros</h3>
+            <p>
+                La barra superior permite acotar la tabla en dos ejes independientes. Los filtros se
+                combinan: puede verse, por ejemplo, sólo las razones de liquidez que estén en rojo.
+            </p>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:28%">Filtro</th><th style="width:36%">Opciones</th><th>Uso típico</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Categoría contable</td><td>Todas · Rentabilidad (3) · Utilización de activos (5) · Liquidez (2) · Utilización de deudas (3)</td><td>Estudiar una categoría completa, que es como el libro agrupa las razones.</td></tr>
+                    <tr><td>Semáforo contra la industria</td><td>Todos · Favorables · Desfavorables · Iguales a referencia</td><td>Localizar rápidamente los puntos débiles del desempeño.</td></tr>
+                </tbody>
+            </table>
+            <p>
+                Bajo los filtros, un resumen indica cuántas razones se están mostrando y cuántas hay en
+                cada estado. Si la combinación no deja ninguna razón, el módulo lo dice de forma
+                explícita en lugar de mostrar una tabla vacía.
+            </p>
+
+            <h3>9.3 Las cuatro categorías y las trece razones</h3>
+            <table class="datos">
+                <thead><tr><th style="width:22%">Categoría</th><th style="width:34%">Razones que contiene</th><th>Qué evalúa</th></tr></thead>
+                <tbody>
+                    <tr><td>Rentabilidad</td><td>Margen de utilidad, ROA, ROE</td><td>La capacidad de generar utilidades.</td></tr>
+                    <tr><td>Utilización de activos</td><td>Rotación de CxC, periodo promedio de cobranza, rotación de inventario, rotación de activos fijos, rotación de activos totales</td><td>La eficiencia con que se aprovechan los activos.</td></tr>
+                    <tr><td>Liquidez</td><td>Razón circulante, razón rápida</td><td>La capacidad de atender las obligaciones de corto plazo.</td></tr>
+                    <tr><td>Utilización de deudas</td><td>Deudas a activos totales, rotación del interés ganado, cobertura de cargos fijos</td><td>El nivel de endeudamiento y la capacidad de pagar intereses.</td></tr>
+                </tbody>
+            </table>
+            <p>
+                Las fórmulas, el sentido favorable de cada razón y la referencia de industria se
+                detallan en el <a href="#cap13">capítulo 13</a>.
+            </p>
+
+            <h3>9.4 El sistema Du Pont</h3>
+            <p>
+                La segunda mitad del módulo descompone el ROE en la cadena multiplicativa que lo
+                produce:
+            </p>
+            <pre><code>ROE = Margen neto  ×  Rotación de activos totales  ×  Multiplicador del capital
+
+Margen neto            = Utilidad neta / Ventas netas
+Rotación de activos    = Ventas netas / Total de activos
+Multiplicador capital  = Total de activos / Capital contable</code></pre>
+            <p>
+                La tabla inferior reparte la variación del ROE entre 2024 y 2025 en puntos
+                porcentuales, siguiendo el orden margen → rotación → apalancamiento, y cierra con la
+                variación total. Es la respuesta directa a la pregunta de si el deterioro vino de la
+                operación o del financiamiento.
+            </p>
+
+            <h3>9.5 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Abra el módulo 5 y revise el resumen de semáforos: es el diagnóstico de un vistazo.</li>
+                <li>Use el filtro de categoría para responder la consigna 4.2.a, recorriendo las
+                    cuatro categorías una por una.</li>
+                <li>Use el filtro de semáforo para aislar las razones desfavorables de 2025.</li>
+                <li>Termine en la tabla Du Pont y traduzca los aportes a lenguaje gerencial.</li>
+            </ol>
+        </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ 10. MÓDULO 6 -->
+<section id="cap10" class="nuevo-capitulo">
+    <h2>10. Módulo 6 — Análisis horizontal y vertical</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 6 de 8</span>Menú principal → «6. Análisis horizontal y vertical»</p>
+
+    <figure>
+        <img src="img/mod6.png" alt="Análisis horizontal y vertical con las dos tablas y los gráficos">
+        <figcaption><strong>Figura 7.</strong> Módulo 6. La tabla del estado de resultados con variación
+            horizontal y porcentaje sobre ventas netas, la del balance, y los dos gráficos de barras.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>10.1 Qué es</h3>
+            <p>
+                Aplica las dos técnicas de análisis comparativo sobre el estado de resultados y el
+                balance general, y las acompaña con dos gráficos de barras.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para <strong>explicar el «qué» y el «por qué»</strong> de la variación. El análisis
+                    horizontal responde cuánto cambió cada partida respecto del año anterior y en qué
+                    porcentaje; el vertical responde qué proporción representa cada partida dentro del
+                    total. Juntos convierten un estado estático en un diagnóstico de tendencies.</p>
+            </div>
+
+            <h3>10.2 Análisis horizontal: cuánto cambió</h3>
+            <p>
+                Para cada partida se presenta el valor de 2024, el de 2025, la <strong>diferencia
+                absoluta</strong> y el <strong>cambio porcentual</strong>.
+            </p>
+            <div class="caja caja-aviso">
+                <span class="rotulo">Base cero</span>
+                <p>Cuando el valor de 2024 es cero no existe un porcentaje que calcular. En ese caso el
+                    módulo escribe <strong>«N/D»</strong> en la columna de variación porcentual y
+                    <strong>mantiene la diferencia absoluta</strong>, que sí es informative. Nunca se
+                    muestra un porcentaje infinito ni un 0 % engañoso.</p>
+            </div>
+
+            <h3>10.3 Análisis vertical: qué proporción representa</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:34%">Tabla</th><th style="width:30%">Base de la proporción</th><th>Ejemplo</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Estado de resultados</td><td>Ventas netas del propio año</td><td>«Costo de materiales = 42.0 % de las ventas netas».</td></tr>
+                    <tr><td>Balance general</td><td>Total de activos del propio año</td><td>«Inventario = 18.5 % del activo total».</td></tr>
+                </tbody>
+            </table>
+            <p>
+                En el estado de resultados el módulo incluye el detalle de los doce gastos de
+                operación, cuenta por cuenta, en las filas de detalle. En el balance, las cuentas
+                correctoras conservan el signo del estado y los subtotales se alinean con las filas
+                que los componen.
+            </p>
+
+            <h3>10.4 Los dos gráficos</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:36%">Gráfico</th><th>Qué compara</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Cambio de 2024 a 2025 (%)</td><td>Variación porcentual de ventas netas, costo de ventas, UAII y utilidad neta.</td></tr>
+                    <tr><td>Cómo se financian los activos (%)</td><td>Participación del pasivo y del capital contable sobre el total de activos, en ambos años.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>10.5 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Abra el módulo 6 y revise la tabla del estado de resultados: busque las filas con
+                    mayor variación porcentual absoluta.</li>
+                <li>Identifique si el problema está en el costo o en los gastos: las dos zonas con
+                    mayor variación relativa señalan la causa.</li>
+                <li>En el balance, compruebe cómo se financió el activo: el gráfico de estructura
+                    financiera muestra si el endeudamiento aumentó.</li>
+                <li>Use el gráfico de cambio porcentual como cierre visual de la exposición.</li>
+            </ol>
+        </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ 11. MÓDULO 7 -->
+<section id="cap11" class="nuevo-capitulo">
+    <h2>11. Módulo 7 — Indicadores complementarios</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 7 de 8</span>Menú principal → «7. Indicadores complementarios»</p>
+
+    <figure>
+        <img src="img/mod7.png" alt="Indicadores complementarios del caso">
+        <figcaption><strong>Figura 8.</strong> Módulo 7. Cada literal del caso ocupa un bloque
+            independiente con su propia tabla.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>11.1 Qué es</h3>
+            <p>
+                Resuelve los literales de indicadores que el caso exige, agrupados por la letra de la
+                consigna. Cada bloque es autosuficiente: tiene su título, sus fórmulas y sus cifras.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para responder los <strong>apartados que no son razones financieras</strong>: el
+                    efecto fiscal de la depreciación, el costo real de la deuda después de impuestos, la
+                    valoración de la acción, la calidad de la utilidad y el costo de la política de
+                    crédito. Son los argumentos que sostienen las decisiones del banco y del
+                    accionista.</p>
+            </div>
+
+            <h3>11.2 Los siete bloques</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:8%">Literal</th><th style="width:30%">Indicador</th><th>Qué resuelve</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>a</td><td>Escudo fiscal</td><td>Cuánto impuesto sobre la renta se ahorra la empresa por la depreciación y la amortización, y cuál es el ahorro total.</td></tr>
+                    <tr><td>b</td><td>Costo después de ISR</td><td>El costo efectivo de los intereses y de los arrendamientos una vez considerado el escudo fiscal que generan.</td></tr>
+                    <tr><td>c</td><td>Valor en libros, UPA, dividendo y P/U</td><td>El valor contable por acción, la utilidad por acción, el dividendo por acción y la relación precio/utilidad, con los dos años comparados.</td></tr>
+                    <tr><td>d</td><td>Conciliación de ventas por producto</td><td>Si las unidades y los precios de garrafones y cubetas reproducen las ventas brutas de la cuenta 50.</td></tr>
+                    <tr><td>e</td><td>Utilidad neta frente a flujo de operación</td><td>Cuánta diferencia hay entre la ganancia contable y el efectivo generado, y en qué año es mayor.</td></tr>
+                    <tr><td>f</td><td>Descomposición Du Pont</td><td>El detalle del ROE en margen, rotación y apalancamiento, y el aporte de cada factor a la variación.</td></tr>
+                    <tr><td>g</td><td>Costo de la política de crédito</td><td>El periodo promedio de cobranza real, la cartera que correspondería a 45 días y el capital adicional inmovilizado por exceder esa meta.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>11.3 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Abra el módulo 7 y localice el literal que necesita sostener.</li>
+                <li>Use la tabla de respaldo como evidencia numérica en la exposición.</li>
+                <li>Para el literal c, compruebe antes si se capturó el precio de mercado por acción:
+                    sin él, la relación P/U aparece como «N/D · falta precio de mercado».</li>
+                <li>Para el literal g, revise que los días comerciales no estén en cero: es el divisor
+                    de todo el cálculo.</li>
+            </ol>
+
+            <div class="caja caja-info">
+                <span class="rotulo">Por qué un indicador puede no estar disponible</span>
+                <p>Todos los indicadores de este módulo comparten la misma regla: si un divisor es cero
+                    o falta un parámetro, el resultado se presenta como «N/D» seguido del motivo. Es
+                    preferible a mostrar un número sin sustento, sobre todo en un documento que se
+                    presenta ante un banco.</p>
+            </div>
+        </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ 12. MÓDULO 8 -->
+<section id="cap12" class="nuevo-capitulo">
+    <h2>12. Módulo 8 — Preguntas de análisis</h2>
+
+    <p class="ruta-modulo"><span class="numero">Módulo 8 de 8</span>Menú principal → «8. Preguntas de análisis»</p>
+
+    <figure>
+        <img src="img/mod8.png" alt="Módulo de preguntas de análisis con la consigna 4.1.a seleccionada">
+        <figcaption><strong>Figura 9.</strong> Módulo 8. La barra de consignas, el enunciado, la respuesta
+            redactada, los puntos clave y la tabla de cifras de respaldo.</figcaption>
+    </figure>
+
+    <div class="bloque">
+
+            <h3>12.1 Qué es</h3>
+            <p>
+                Presenta las siete consignas del parcial con su enunciado, una respuesta redactada, los
+                puntos clave para memorizar y la tabla de cifras de respaldo. El texto se escribe en
+                tiempo de ejecución: si se edita una cuenta en el módulo 1, las respuestas cambian
+                con ella.
+            </p>
+
+            <div class="proposito">
+                <span class="rotulo">Para qué sirve</span>
+                <p>Para <strong>preparar la sustentación</strong>. Reúne en un solo lugar lo que hay que
+                    saber decir y las pruebas numéricas de cada respuesta, sin el riesgo de citar de
+                    memoria una cifra que ya no corresponde a la captura. La redacción no sustituye el
+                    criterio del estudiante: ordena la evidencia para que el criterio se aplique
+                    sobre ella.</p>
+            </div>
+
+            <h3>12.2 Estructura de cada consigna</h3>
+            <table class="especificacion">
+                <thead>
+                    <tr><th style="width:26%">Elemento</th><th>Qué contiene</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Literal</td><td>La identificación de la consigna (4.1.a, 4.1.b, 4.1.c, 4.2.a, 4.2.b, 4.2.c, 4.2.d).</td></tr>
+                    <tr><td>Título</td><td>El tema de la consigna.</td></tr>
+                    <tr><td>Enunciado</td><td>La pregunta tal como aparece en el examen.</td></tr>
+                    <tr><td>Respuesta</td><td>La redacción argumentada, en párrafos y listas.</td></tr>
+                    <tr><td>Puntos clave</td><td>Las conclusiones breves que conviene memorizar.</td></tr>
+                    <tr><td>Cifras de respaldo</td><td>La tabla con los valores 2024 y 2025 que sustentan la respuesta.</td></tr>
+                    <tr><td>Botón «Ver módulo»</td><td>Enlace directo al módulo de donde salen las cifras, para mostrarlas en vivo durante la respuesta.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>12.3 Cómo se usa</h3>
+            <ol class="pasos">
+                <li>Abra el módulo 8. Por defecto se muestran todas las consignas.</li>
+                <li>Seleccione una consigna concreta en la barra de filtros para ensayar una por una.</li>
+                <li>Lea la respuesta, memorice los puntos clave y compruebe las cifras de respaldo.</li>
+                <li>Si una cifra no coincide con lo que usted explica, vuelva al módulo 1: lo más
+                    probable es que la captura haya cambiado y el texto se haya actualizado.</li>
+            </ol>
+        </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ 13. REFERENCIA -->
+<section id="cap13" class="nuevo-capitulo">
+    <h2>13. Referencia de cálculos</h2>
+    <p>
+        Este capítulo documenta las fórmulas que aplica el motor. Sirve para verificar a mano
+        cualquier cifra que aparezca en pantalla y para responder preguntas sobre el criterio
+        contable utilizado.
+    </p>
+
+    <h3>13.1 Estado de resultados</h3>
+    <table class="datos">
+        <thead><tr><th style="width:36%">Concepto</th><th>Fórmula</th></tr></thead>
+        <tbody>
+            <tr><td>Ventas netas</td><td>Ventas brutas − Devoluciones y descuentos</td></tr>
+            <tr><td>Costo de ventas</td><td>Costo de materiales + Mano de obra directa + Costos indirectos de fabricación</td></tr>
+            <tr><td>Utilidad bruta</td><td>Ventas netas − Costo de ventas</td></tr>
+            <tr><td>Gastos de operación</td><td>Suma de las doce cuentas de gastos operativos del caso</td></tr>
+            <tr><td>UAII</td><td>Utilidad bruta − Gastos de operación</td></tr>
+            <tr><td>UAI</td><td>UAII + Ingresos financieros − Gastos por intereses − Pérdidas extraordinarias</td></tr>
+            <tr><td>ISR del periodo</td><td>UAI × tasa de ISR, redondeado al centavo (half-up)</td></tr>
+            <tr><td>Utilidad neta</td><td>UAI − ISR del periodo</td></tr>
+            <tr><td>Utilidad por acción</td><td>Utilidad neta ÷ Acciones comunes</td></tr>
+        </tbody>
+    </table>
+
+    <h3>13.2 Balance general</h3>
+    <table class="datos">
+        <thead><tr><th style="width:36%">Concepto</th><th>Fórmula</th></tr></thead>
+        <tbody>
+            <tr><td>Cuentas por cobrar netas</td><td>Cuentas por cobrar comerciales − Estimación para cuentas incobrables</td></tr>
+            <tr><td>Inventario total</td><td>Materia prima + Productos en proceso + Productos terminados</td></tr>
+            <tr><td>Activos fijos netos</td><td>(Terrenos + Edificios + Maquinaria + Equipo de transporte + Mobiliario) − Depreciación acumulada</td></tr>
+            <tr><td>Otros activos netos</td><td>(Activos intangibles − Amortización acumulada) + Inversiones a largo plazo</td></tr>
+            <tr><td>Total de activos</td><td>Activos circulantes + Activos fijos netos + Otros activos netos</td></tr>
+            <tr><td>Pasivos circulantes</td><td>Proveedores + Documentos por pagar + Gastos acumulados + ISR por pagar + Porción corriente de la deuda + Dividendos por pagar</td></tr>
+            <tr><td>Pasivos a largo plazo</td><td>Préstamo bancario a largo plazo + Bonos por pagar</td></tr>
+            <tr><td>Utilidades retenidas al cierre</td><td>Retenidas al inicio + Utilidad neta − Dividendos declarados</td></tr>
+            <tr><td>Capital contable</td><td>Capital común + Capital pagado en exceso del valor nominal + Utilidades retenidas al cierre</td></tr>
+        </tbody>
+    </table>
+
+    <h3>13.3 Flujo de efectivo</h3>
+    <table class="datos">
+        <thead><tr><th style="width:36%">Concepto</th><th>Fórmula</th></tr></thead>
+        <tbody>
+            <tr><td>Flujo neto de operación</td><td>Utilidad neta + Depreciación + Amortización − ΔCartera − ΔInventario − ΔPagos anticipados + ΔProveedores + ΔGastos acumulados + ΔISR por pagar</td></tr>
+            <tr><td>Flujo neto de inversión</td><td>−Compra de activos fijos − Compra de intangibles + Venta neta de valores negociables + Movimiento neto de inversiones a largo plazo</td></tr>
+            <tr><td>Dividendos pagados</td><td>Dividendos declarados + Dividendos por pagar al inicio − Dividendos por pagar al cierre</td></tr>
+            <tr><td>Flujo neto de financiamiento</td><td>ΔDocumentos por pagar + ΔPorción corriente + ΔPréstamo a largo plazo + ΔBonos − Dividendos pagados</td></tr>
+            <tr><td>Variación neta de caja</td><td>Operación + Inversión + Financiamiento</td></tr>
+            <tr><td>Caja final</td><td>Caja inicial + Variación neta de caja</td></tr>
+            <tr><td>Flujo de efectivo libre</td><td>Flujo de operación − Compra de activos fijos − Dividendos pagados</td></tr>
+        </tbody>
+    </table>
+
+    <h3>13.4 Las trece razones</h3>
+    <table class="datos">
+        <thead><tr>
+            <th style="width:26%">Razón</th><th style="width:38%">Fórmula</th><th style="width:16%">Favorable</th><th>Referencia</th>
+        </tr></thead>
+        <tbody>
+            <tr><td>Margen de utilidad</td><td>Utilidad neta ÷ Ventas netas</td><td>Mayor</td><td>4.50 %</td></tr>
+            <tr><td>ROA</td><td>Utilidad neta ÷ Total de activos</td><td>Mayor</td><td>5.50 %</td></tr>
+            <tr><td>ROE</td><td>Utilidad neta ÷ Capital contable</td><td>Mayor</td><td>11.50 %</td></tr>
+            <tr><td>Rotación de CxC</td><td>Ventas netas ÷ Cuentas por cobrar netas</td><td>Mayor</td><td>8.00 ×</td></tr>
+            <tr><td>Periodo promedio de cobranza</td><td>Cuentas por cobrar netas ÷ (Ventas netas ÷ Días comerciales)</td><td>Menor</td><td>45 días</td></tr>
+            <tr><td>Rotación de inventario</td><td>Ventas netas ÷ Inventario total</td><td>Mayor</td><td>7.00 ×</td></tr>
+            <tr><td>Rotación de activos fijos</td><td>Ventas netas ÷ Activos fijos netos</td><td>Mayor</td><td>2.40 ×</td></tr>
+            <tr><td>Rotación de activos totales</td><td>Ventas netas ÷ Total de activos</td><td>Mayor</td><td>1.25 ×</td></tr>
+            <tr><td>Razón circulante</td><td>Activo circulante ÷ Pasivo circulante</td><td>Mayor</td><td>1.90 ×</td></tr>
+            <tr><td>Razón rápida</td><td>(Activo circulante − Inventario) ÷ Pasivo circulante</td><td>Mayor</td><td>1.10 ×</td></tr>
+            <tr><td>Deudas a activos totales</td><td>Pasivos totales ÷ Total de activos</td><td>Menor</td><td>50.00 %</td></tr>
+            <tr><td>Rotación del interés ganado</td><td>UAII ÷ Gastos por intereses</td><td>Mayor</td><td>4.50 ×</td></tr>
+            <tr><td>Cobertura de cargos fijos</td><td>(UAII + Arrendamientos) ÷ (Intereses + Arrendamientos)</td><td>Mayor</td><td>3.00 ×</td></tr>
+        </tbody>
+    </table>
+
+    <h3>13.5 Sistema Du Pont</h3>
+    <table class="datos">
+        <thead><tr><th style="width:36%">Concepto</th><th>Fórmula</th></tr></thead>
+        <tbody>
+            <tr><td>Margen neto</td><td>Utilidad neta ÷ Ventas netas</td></tr>
+            <tr><td>Rotación de activos totales</td><td>Ventas netas ÷ Total de activos</td></tr>
+            <tr><td>Deudas / activos</td><td>Pasivos totales ÷ Total de activos</td></tr>
+            <tr><td>Multiplicador del capital</td><td>Total de activos ÷ Capital contable</td></tr>
+            <tr><td>ROA</td><td>Margen neto × Rotación de activos totales</td></tr>
+            <tr><td>ROE</td><td>ROA × Multiplicador del capital</td></tr>
+            <tr><td>Aporte del margen</td><td>(Margen 2025 − Margen 2024) × Rotación 2024 × Multiplicador 2024</td></tr>
+            <tr><td>Aporte de la rotación</td><td>Margen 2025 × (Rotación 2025 − Rotación 2024) × Multiplicador 2024</td></tr>
+            <tr><td>Aporte del apalancamiento</td><td>Margen 2025 × Rotación 2025 × (Multiplicador 2025 − Multiplicador 2024)</td></tr>
+        </tbody>
+    </table>
+
+    <h3>13.6 Indicadores complementarios</h3>
+    <table class="datos">
+        <thead><tr><th style="width:10%">Literal</th><th style="width:34%">Indicador</th><th>Fórmula</th></tr></thead>
+        <tbody>
+            <tr><td>a</td><td>Ahorro fiscal por depreciación</td><td>Depreciación × tasa de ISR</td></tr>
+            <tr><td>a</td><td>Ahorro fiscal por amortización</td><td>Amortización × tasa de ISR</td></tr>
+            <tr><td>b</td><td>Costo de intereses después de ISR</td><td>Intereses × (1 − tasa de ISR)</td></tr>
+            <tr><td>b</td><td>Costo de arrendamientos después de ISR</td><td>Arrendamientos × (1 − tasa de ISR)</td></tr>
+            <tr><td>c</td><td>Valor en libros por acción</td><td>Capital contable ÷ Acciones comunes</td></tr>
+            <tr><td>c</td><td>Utilidad por acción</td><td>Utilidad neta ÷ Acciones comunes</td></tr>
+            <tr><td>c</td><td>Dividendo por acción</td><td>Dividendos declarados ÷ Acciones comunes</td></tr>
+            <tr><td>c</td><td>Relación P/U</td><td>Precio de mercado ÷ Utilidad por acción</td></tr>
+            <tr><td>d</td><td>Venta por producto</td><td>Unidades × Precio, por producto</td></tr>
+            <tr><td>e</td><td>Diferencia flujo − utilidad</td><td>Flujo neto de operación − Utilidad neta</td></tr>
+            <tr><td>g</td><td>Periodo promedio de cobranza real</td><td>Cuentas por cobrar netas ÷ (Ventas netas ÷ Días comerciales)</td></tr>
+            <tr><td>g</td><td>Cartera a 45 días</td><td>Ventas netas × 45 ÷ Días comerciales</td></tr>
+            <tr><td>g</td><td>Capital adicional inmovilizado</td><td>Cuentas por cobrar netas − Cartera a 45 días</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ 14. SOLUCIÓN PROBLEMAS -->
+<section id="cap14" class="nuevo-capitulo">
+    <h2>14. Solución de problemas</h2>
+
+    <table class="datos">
+        <thead><tr><th style="width:28%">Síntoma</th><th style="width:32%">Causa probable</th><th>Solución</th></tr></thead>
+        <tbody>
+            <tr><td>Alerta de balanza descuadrada</td><td>El Debe no es igual al Haber de 2025.</td><td>Revise el lado contable de la cuenta editada y su contrapartida.</td></tr>
+            <tr><td>Alerta de balance descuadrado</td><td>Activos ≠ Pasivos + Capital.</td><td>Verifique las cuentas de activo, pasivo, capital y retenidas.</td></tr>
+            <tr><td>Alerta de caja descuadrada</td><td>La caja capturada no corresponde a los flujos del año.</td><td>Revise la captura de caja y bancos de 2025 y el capital de trabajo.</td></tr>
+            <tr><td>El ISR difiere de la cuenta 27</td><td>La UAI cambió y no se reflejó en la cuenta 27.</td><td>Ajuste la cuenta 27 al 25 % de la UAI.</td></tr>
+            <tr><td>Las ventas por producto difieren</td><td>Unidades o precios incorrectos.</td><td>Revise los parámetros de produtos en el módulo 1.</td></tr>
+            <tr><td>Un campo de importe aparece en rojo</td><td>El texto escrito no es un número.</td><td>Escríbalo con coma de millares y punto decimal, o sin separadores.</td></tr>
+            <tr><td>Un indicador aparece como «N/D»</td><td>El divisor es cero: acciones, días comerciales o intereses.</td><td>Corrija el parámetro o la cuenta que deja el divisor en cero.</td></tr>
+            <tr><td>Un parámetro no se guardó</td><td>El valor era inválido (acciones en cero, ISR fuera de 0 a 100).</td><td>Lea el aviso ámbar: el aplicativo conserva el valor anterior e informa del motivo.</td></tr>
+            <tr><td>La importación CSV se rechaza</td><td>Alguna fila tiene un importe ilegible.</td><td>Corrija las filas que el aplicativo numera en el mensaje y vuelva a exportar e importar.</td></tr>
+            <tr><td>Las cifras no cambian al editar</td><td>No se pulsó «Guardar cambios».</td><td>Pulse el botón; los módulos 2 a 8 leen la captura guardada, no la que está en pantalla.</td></tr>
+            <tr><td>Las cifras no coinciden con el módulo 8</td><td>La captura cambió después de redactar las respuestas.</td><td>El módulo 8 se actualiza solo; si no coincide, revise el guardado.</td></tr>
+            <tr><td>Los datos desaparecieron</td><td>Se limpió el almacenamiento del navegador.</td><td>Pulse «Restaurar caso base» y vuelva a capturar, o importe el CSV de respaldo.</td></tr>
+            <tr><td>Los gráficos no aparecen</td><td>Se abrió <code>index.html</code> desde el disco con restricciones del navegador.</td><td>Use el servidor: <code>npm start</code> y abra <code>http://localhost:8000</code>.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ 15. SUSTENTACIÓN -->
+<section id="cap15" class="nuevo-capitulo">
+    <h2>15. Guía de uso durante la sustentación</h2>
+    <p>
+        El aplicativo está pensado para acompañar una exposición oral en la que el docente modifica
+        una cifra en vivo. La siguiente secuencia es la recomendada.
+    </p>
+
+    <ol class="pasos">
+        <li><strong>Antes de empezar.</strong> Pulse «Restaurar caso base» en el módulo 1 y compruebe
+            que aparece la confirmación verde. Así la demostración arranca siempre desde el caso
+            original, sin restos de una prueba anterior.</li>
+        <li><strong>Presente los estados.</strong> Recorra los módulos 2, 3 y 4 explicando la
+            estructura de cada estado. Son la base material de todo lo demás.</li>
+        <li><strong>En el módulo 5</strong> Filters por categoría para responder la consigna 4.2.a y
+            mencione el semáforo de cada razón.</li>
+        <li><strong>Muestre el Du Pont</strong> y traduzca los aportes en puntos porcentuales a
+            lenguaje gerencial: la operación explica la caída, no el financiamiento.</li>
+        <li><strong>Pruebe la sensibilidad.</strong> Modifique una cuenta en el módulo 1 —por
+            ejemplo, eleve el precio de la resina en un punto— y compruebe en vivo cómo se mueven el
+            margen, el ROE y el semáforo correspondiente.</li>
+        <li><strong>Restaure.</strong> Pulse «Restaurar caso base» de nuevo para dejar el sistema en
+            el estado original antes de la siguiente demostración.</li>
+    </ol>
+
+    <div class="caja caja-util">
+        <span class="rotulo">Regla de oro</span>
+        <p>Jamás enuncie una cifra que no esté visible en la pantalla en ese momento. Todo lo que
+            se dice debe poder señalarse con el cursor. El módulo 8 está pensado exactamente para
+            eso: cada respuesta viene con su tabla de cifras de respaldo.</p>
+    </div>
+
+    <table class="especificacion">
+        <caption>Demostraciones sugeridas y dónde se hace cada una</caption>
+        <thead>
+            <tr><th style="width:30%">Demostración</th><th style="width:22%">Dónde</th><th>Qué demuestra</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Cuadrar la balanza</td><td>Módulo 1</td><td>Control interno: Debe igual a Haber, sin diferencia.</td></tr>
+            <tr><td>Seguir la construcción del estado</td><td>Módulo 2</td><td>Que cada subtotal es la suma de las filas anteriores.</td></tr>
+            <tr><td>Explicar la caída de la caja</td><td>Módulo 4</td><td>Que el flujo de operación cayó y el de financiamiento compensó.</td></tr>
+            <tr><td>Filtrar las razones en rojo</td><td>Módulo 5</td><td>Localización rápida del deterioro y de su categoría.</td></tr>
+            <tr><td>Descomponer el ROE</td><td>Módulo 5</td><td>Que la variación tiene un origen concreto y medible.</td></tr>
+            <tr><td>Comparar estructura financiera</td><td>Módulo 6</td><td>Que el activo se financió con más deuda.</td></tr>
+            <tr><td>Medir el costo del crédito</td><td>Módulo 7</td><td>Cuánto capital quedó inmovilizado por cobrar fuera de plazo.</td></tr>
+            <tr><td>Responder una consigna</td><td>Módulo 8</td><td>Que la respuesta está sustentada en las cifras calculadas.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ ANEXOS -->
+<section id="anexoA" class="nuevo-capitulo">
+    <h2>Anexo A. Estructura del proyecto</h2>
+
+    <pre><code>admi-fina/
+├── index.html          # Menú principal y contenedores de los módulos
+├── server.js           # Servidor Express y endpoint /api/health
+├── package.json        # Dependencias y comandos (dev, start, test, test-ui)
+├── css/
+│   └── styles.css      # Estilos de la aplicación
+├── js/
+│   ├── format.js       # Política de formato numérico (fuente única de verdad)
+│   ├── data.js         # Catálogo de cuentas y parámetros base
+│   ├── engine.js       # Motor de cálculo financiero
+│   ├── analysis.js     # Redacción de las respuestas a las consignas
+│   ├── charts.js       # Gráficos de canvas
+│   └── app.js          # Interfaz y navegación
+├── test/
+│   ├── engine.test.js  # Pruebas del motor de cálculo
+│   ├── format.test.js  # Pruebas del formato numérico y del parser
+│   └── ui.test.js      # Pruebas básicas de interfaz
+└── docs/
+    └── manual/         # Este manual (HTML + CSS + PDF)</code></pre>
+
+    <h3>A.1 Comandos disponibles</h3>
+    <table class="datos">
+        <thead><tr><th style="width:26%">Comando</th><th>Qué hace</th></tr></thead>
+        <tbody>
+            <tr><td><code>npm run dev</code></td><td>Levanta el servidor con recarga automática.</td></tr>
+            <tr><td><code>npm start</code></td><td>Levanta el servidor sin recarga automática.</td></tr>
+            <tr><td><code>npm test</code></td><td>Ejecuta las pruebas del motor de cálculo y del formato numérico.</td></tr>
+            <tr><td><code>npm run test-ui</code></td><td>Ejecuta las pruebas de interfaz con jsdom. Requiere el servidor activo en otra terminal.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section id="anexoB" class="nuevo-capitulo">
+    <h2>Anexo B. Pruebas automatizadas</h2>
+    <p>
+        El proyecto incluye tres suites de pruebas que cubren, respectivamente, el motor de cálculo,
+        la política de formato numérico y el comportamiento básico de la interfaz.
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:30%">Suite</th><th style="width:24%">Alcance</th><th>Verifica, entre otros puntos</th></tr></thead>
+        <tbody>
+            <tr><td><code>test/engine.test.js</code></td><td>Motor de cálculo</td><td>Que el estado de resultados, el balance, el flujo de efectivo, las razones, el Du Pont y los indicadores cuadran con los valores esperados del caso.</td></tr>
+            <tr><td><code>test/format.test.js</code></td><td>Formato y parser</td><td>Que el formato Panamá se aplica de forma uniforme y que el parser acepta las variantes de escritura documentadas en el capítulo 4.</td></tr>
+            <tr><td><code>test/ui.test.js</code></td><td>Interfaz</td><td>Que la navegación entre módulos y la captura basic funcionan con el servidor activo.</td></tr>
+        </tbody>
+    </table>
+    <div class="caja caja-info">
+        <span class="rotulo">Recomendación</span>
+        <p>Antes de la sustentación, ejecute <code>npm test</code> y compruebe que todas las
+            aserciones pasan. Tarda pocos segundos y evitaila sorpresa de encontrar en vivo un
+            cálculo que dejó de cuadrar tras el último cambio.</p>
+    </div>
+</section>
+
+<section id="anexoC" class="nuevo-capitulo">
+    <h2>Anexo C. Glosario y siglas</h2>
+    <table class="datos">
+        <thead><tr><th style="width:20%">Sigla</th><th>Significado</th></tr></thead>
+        <tbody>
+            <tr><td>UAII</td><td>Utilidad antes de intereses e impuestos. Equivale a la utilidad de operación.</td></tr>
+            <tr><td>UAI</td><td>Utilidad antes de impuestos.</td></tr>
+            <tr><td>ISR</td><td>Impuesto sobre la renta.</td></tr>
+            <tr><td>CxC</td><td>Cuentas por cobrar.</td></tr>
+            <tr><td>ROA</td><td>Retorno sobre los activos (Return on Assets).</td></tr>
+            <tr><td>ROE</td><td>Retorno sobre el capital contable (Return on Equity).</td></tr>
+            <tr><td>PPC</td><td>Periodo promedio de cobranza, en días.</td></tr>
+            <tr><td>UPA</td><td>Utilidad por acción.</td></tr>
+            <tr><td>P/U</td><td>Relación precio/utilidad de la acción.</td></tr>
+            <tr><td>Du Pont</td><td>Sistema que descompone el ROE en margen, rotación y apalancamiento.</td></tr>
+            <tr><td>Flujo libre</td><td>Flujo de efectivo libre: el efectivo que queda tras financiar la operación, los activos fijos y los dividendos.</td></tr>
+            <tr><td>N/D</td><td>No disponible: el indicador no es calculable con los datos capturados. La aplicación indica el motivo.</td></tr>
+            <tr><td>Semáforo</td><td>Comparación de una razón contra el promedio de la industria: favorable, desfavorable o igual a referencia.</td></tr>
+        </tbody>
+    </table>
+
+    <p class="nota">
+        Manual de uso del aplicativo de análisis financiero de Industrias Plásticas Altamira, S.A.
+        Universidad Tecnológica de Panamá · Licenciatura en Gestión y Desarrollo de Software ·
+        Administración Financiera. Versión 1.0 — 30 de noviembre de 2026.
+    </p>
+</section>
+
+</body>
+</html>

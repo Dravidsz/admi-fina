@@ -1,0 +1,529 @@
+/* =========================================================================
+   manual.css — Estilos del manual de uso en PDF (WeasyPrint)
+   Paleta tomada de la propia aplicación (css/styles.css).
+   ========================================================================= */
+
+@page {
+    size: A4;
+    margin: 20mm 18mm 18mm 18mm;
+
+    @bottom-center {
+        content: "Industrias Plásticas Altamira, S.A.  ·  Manual de uso  ·  " counter(page) " / " counter(pages);
+        font-family: "Noto Sans", sans-serif;
+        font-size: 7.4pt;
+        color: #8A7B70;
+        padding-top: 3mm;
+    }
+}
+
+@page cover {
+    margin: 0;
+    @bottom-center { content: none; }
+}
+
+@page toc {
+    @bottom-center {
+        content: "Índice  ·  " counter(page) " / " counter(pages);
+    }
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+
+html {
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.52;
+    color: #271B17;
+    hyphens: none;
+}
+
+body { margin: 0; }
+
+p { margin: 0 0 0.62em; text-align: justify; }
+strong { font-weight: 700; color: #3A2318; }
+em { font-style: italic; }
+
+a { color: #005370; text-decoration: none; }
+
+h1, h2, h3, h4 { font-weight: 700; color: #4F1900; text-align: left; }
+
+h2 {
+    font-size: 15pt;
+    margin: 0 0 4mm;
+    padding: 0 0 2.2mm;
+    border-bottom: 1.6pt solid #6E2500;
+    string-set: capitulo content();
+    break-after: avoid;
+}
+
+h3 {
+    font-size: 11.4pt;
+    color: #6E2500;
+    margin: 5.5mm 0 2mm;
+    break-after: avoid;
+}
+
+h4 {
+    font-size: 9.8pt;
+    color: #005370;
+    margin: 4.5mm 0 1.6mm;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    break-after: avoid;
+}
+
+ul, ol { margin: 0 0 0.7em; padding-left: 5.2mm; }
+li { margin-bottom: 0.28em; }
+
+code, kbd, samp {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 8.6pt;
+    background: #F3EDEB;
+    border: 0.5pt solid #E2D6D1;
+    border-radius: 2pt;
+    padding: 0.4pt 2.2pt;
+    color: #6E2500;
+}
+
+pre {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 8.3pt;
+    line-height: 1.5;
+    background: #FBF8F6;
+    border: 0.6pt solid #DCD2CE;
+    border-left: 2.6pt solid #6E2500;
+    border-radius: 2pt;
+    padding: 2.6mm 3.2mm;
+    margin: 0 0 3mm;
+    white-space: pre-wrap;
+    color: #2E1F16;
+}
+
+pre code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* ── Portada ───────────────────────────────────────────────────────────── */
+
+.portada {
+    page: cover;
+    width: 210mm;
+    height: 297mm;
+    position: relative;
+    background: #6E2500;
+    color: #FFF;
+    overflow: hidden;
+}
+
+.portada .banda {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 118mm;
+    background: #4F1900;
+}
+
+.portada .contenido {
+    position: absolute;
+    top: 24mm; left: 22mm; right: 22mm;
+}
+
+.portada p { text-align: left; }
+
+.portada .kicker::after {
+    content: "";
+    display: block;
+    width: 24mm;
+    height: 2.2pt;
+    background: #E7B08A;
+    margin-top: 4.5mm;
+}
+
+.portada .kicker {
+    font-size: 8.6pt;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #E7B08A;
+    margin: 0 0 7mm;
+}
+
+.portada .titulo {
+    font-size: 33pt;
+    line-height: 1.08;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0 0 5mm;
+    letter-spacing: -0.012em;
+}
+
+.portada .subtitulo {
+    font-size: 13pt;
+    line-height: 1.35;
+    font-weight: 400;
+    color: #F3D9C7;
+    margin: 0 0 2mm;
+    max-width: 150mm;
+}
+
+.portada .empresa {
+    font-size: 9.4pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #E7B08A;
+    margin: 0;
+}
+
+.portada .ficha {
+    position: absolute;
+    left: 22mm; right: 22mm; bottom: 30mm;
+    border-top: 1pt solid rgba(255, 255, 255, 0.28);
+    padding-top: 6mm;
+}
+
+.portada .ficha table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.portada .ficha td {
+    border: none;
+    color: #F3D9C7;
+    font-size: 8.8pt;
+    padding: 1.1mm 0;
+    vertical-align: top;
+}
+
+.portada .ficha td.rotulo {
+    width: 34mm;
+    color: #E7B08A;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 7.6pt;
+    padding-top: 1.6mm;
+}
+
+.portada .marca {
+    position: absolute;
+    left: 22mm; bottom: 15mm;
+    font-size: 7.6pt;
+    color: rgba(255, 255, 255, 0.62);
+    letter-spacing: 0.05em;
+}
+
+/* ── Índice ────────────────────────────────────────────────────────────── */
+
+.titulo-indice {
+    font-size: 20pt;
+    color: #4F1900;
+    margin: 0 0 1mm;
+    padding-bottom: 3mm;
+    border-bottom: 2.4pt solid #6E2500;
+}
+
+.subtitulo-indice {
+    font-size: 9pt;
+    color: #8A7B70;
+    margin: 0 0 7mm;
+}
+
+.indice { margin: 0; }
+.indice ul { list-style: none; padding-left: 0; margin: 0; }
+.indice > ul > li { margin-bottom: 0.6mm; }
+
+.indice a {
+    color: #271B17;
+    display: block;
+    text-decoration: none;
+}
+
+.indice a::after {
+    content: leader('.') target-counter(attr(href), page);
+    color: #8A7B70;
+    font-size: 8.6pt;
+}
+
+.indice .nivel1 > li > a { font-weight: 700; color: #4F1900; }
+.indice .nivel2 { margin-left: 6mm; }
+.indice .nivel2 li { margin-bottom: 0.2mm; }
+.indice .nivel2 a { color: #4A3A30; font-size: 8.9pt; }
+.indice .nivel3 { margin-left: 12mm; }
+.indice .nivel3 a { color: #6A574B; font-size: 8.6pt; }
+
+/* ── Bloques de contenido ──────────────────────────────────────────────── */
+
+.caja {
+    border: 0.7pt solid #DCD2CE;
+    border-radius: 4pt;
+    padding: 3.4mm 4mm;
+    margin: 0 0 4mm;
+    break-inside: avoid;
+}
+
+.caja p:last-child { margin-bottom: 0; }
+.caja p, .caja li { text-align: left; }
+
+.caja .rotulo {
+    display: block;
+    font-size: 7.6pt;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    font-weight: 700;
+    margin-bottom: 1.6mm;
+}
+
+.caja-util { background: #F4F8F6; border-color: #CBE0D5; }
+.caja-util .rotulo { color: #1F6B44; }
+.caja-aviso { background: #FEF8EC; border-color: #EBD9A8; }
+.caja-aviso .rotulo { color: #8A6410; }
+.caja-fija { background: #FBF8F6; border-color: #DCD2CE; }
+.caja-fija .rotulo { color: #6E2500; }
+.caja-info { background: #F1F6F9; border-color: #C6DAE4; }
+.caja-info .rotulo { color: #005370; }
+
+/* Ficha de "para qué sirve" */
+.proposito {
+    background: #FBF8F6;
+    border: 0.7pt solid #DCD2CE;
+    border-left: 3.4pt solid #6E2500;
+    border-radius: 3pt;
+    padding: 3.2mm 4mm;
+    margin: 0 0 4.5mm;
+    break-inside: avoid;
+}
+
+.proposito .rotulo {
+    display: block;
+    font-size: 7.6pt;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    color: #6E2500;
+    margin-bottom: 1.5mm;
+}
+
+.proposito p { margin-bottom: 0; text-align: left; }
+.proposito p:last-child { margin-bottom: 0; }
+
+/* Tabla «qué muestra» */
+.especificacion { width: 100%; border-collapse: collapse; margin: 0 0 4.5mm; }
+.especificacion caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 7.8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: #6E2500;
+    font-weight: 700;
+    padding-bottom: 1.6mm;
+}
+.especificacion th {
+    background: #6E2500;
+    color: #FFF;
+    text-align: left;
+    font-size: 8.4pt;
+    font-weight: 600;
+    padding: 1.8mm 2.6mm;
+    border: none;
+}
+.especificacion td {
+    border-bottom: 0.5pt solid #E6DCD7;
+    padding: 1.7mm 2.6mm;
+    font-size: 8.7pt;
+    vertical-align: top;
+}
+.especificacion tbody tr:nth-child(even) td { background: #FBF8F6; }
+.especificacion td:first-child { font-weight: 600; color: #3A2318; }
+
+/* Tabla de datos */
+.datos { width: 100%; border-collapse: collapse; margin: 0 0 4.5mm; font-size: 8.5pt; }
+.datos th {
+    background: #FBF8F6;
+    text-align: left;
+    font-weight: 700;
+    color: #4F1900;
+    padding: 1.8mm 2.6mm;
+    border-bottom: 1pt solid #6E2500;
+    font-size: 8.3pt;
+}
+.datos td {
+    padding: 1.6mm 2.6mm;
+    border-bottom: 0.5pt solid #E6DCD7;
+    vertical-align: top;
+}
+.datos tbody tr:nth-child(even) td { background: #FCFAF9; }
+.datos td.num, .datos th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.datos td.centro { text-align: center; }
+
+/* Figuras */
+figure {
+    margin: 0 0 4.5mm;
+    break-inside: avoid;
+}
+
+figure img {
+    width: 100%;
+    display: block;
+    border: 0.7pt solid #DCD2CE;
+    border-radius: 3pt;
+}
+
+figure figcaption {
+    font-size: 8pt;
+    color: #6A574B;
+    padding-top: 1.6mm;
+    line-height: 1.42;
+}
+
+figure figcaption strong { color: #4F1900; }
+
+/* Listas de pasos */
+.pasos { counter-reset: paso; list-style: none; padding-left: 0; margin: 0 0 4mm; }
+.pasos > li {
+    counter-increment: paso;
+    position: relative;
+    padding-left: 8mm;
+    margin-bottom: 1.6mm;
+}
+.pasos > li::before {
+    content: counter(paso);
+    position: absolute;
+    left: 0; top: 0.2mm;
+    width: 5.4mm;
+    height: 5.4mm;
+    background: #6E2500;
+    color: #FFF;
+    border-radius: 50%;
+    text-align: center;
+    font-size: 7.4pt;
+    font-weight: 700;
+    line-height: 5.4mm;
+}
+
+/* Módulos: encabezado con numeral */
+.ruta-modulo {
+    font-size: 8.6pt;
+    color: #6A574B;
+    margin: 0 0 3.4mm;
+    padding-bottom: 2.2mm;
+    border-bottom: 0.6pt solid #E6DCD7;
+    break-after: avoid;
+}
+
+.ruta-modulo .numero {
+    display: inline-block;
+    background: #6E2500;
+    color: #FFF;
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.8mm 2.2mm;
+    border-radius: 2pt;
+    margin-right: 2.5mm;
+}
+
+.bloque > :first-child { margin-top: 0; }
+.bloque > h3:first-child { margin-top: 1mm; }
+
+.modulo {
+    border: 0.7pt solid #DCD2CE;
+    border-radius: 4pt;
+    padding: 0 0 3.6mm;
+    margin: 0 0 5mm;
+    break-inside: auto;
+}
+
+.modulo > .cabecera {
+    background: #FBF8F6;
+    border-bottom: 0.7pt solid #DCD2CE;
+    border-radius: 4pt 4pt 0 0;
+    padding: 2.8mm 4mm;
+    margin-bottom: 3.4mm;
+    break-inside: avoid;
+    break-after: avoid;
+}
+
+.modulo > .cabecera .numero {
+    display: inline-block;
+    background: #6E2500;
+    color: #FFF;
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.9mm 2.4mm;
+    border-radius: 2pt;
+    margin-bottom: 1.8mm;
+}
+
+.modulo > .cabecera .nombre {
+    font-size: 12.4pt;
+    font-weight: 700;
+    color: #4F1900;
+    margin: 0;
+}
+
+.modulo > .cabecera .ruta {
+    font-size: 8.2pt;
+    color: #8A7B70;
+    margin: 1mm 0 0;
+}
+
+.modulo > .cuerpo { padding: 0 4mm; }
+.modulo > .cuerpo > :last-child { margin-bottom: 0; }
+
+/* Fichas de campos / botones */
+.fichas { width: 100%; border-collapse: collapse; margin: 0 0 4mm; }
+.fichas td {
+    border-bottom: 0.5pt solid #E6DCD7;
+    padding: 1.6mm 2mm 1.6mm 0;
+    font-size: 8.6pt;
+    vertical-align: top;
+}
+.fichas td.f {
+    width: 46mm;
+    font-weight: 600;
+    color: #6E2500;
+}
+
+/* Chips de semáforo */
+.semaforo { font-size: 8.6pt; }
+.semaforo .fav { color: #1F6B44; font-weight: 700; }
+.semaforo .des { color: #A8322A; font-weight: 700; }
+.semaforo .igu { color: #8A6410; font-weight: 700; }
+.semaforo .nda { color: #6A574B; font-style: italic; }
+
+/* Códigos de color del aplicativo */
+.paleta { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+.paleta td {
+    padding: 1.3mm 2mm;
+    font-size: 8.4pt;
+    border-bottom: 0.5pt solid #E6DCD7;
+}
+.paleta .muestra {
+    width: 14mm;
+}
+.paleta .muestra span {
+    display: block;
+    height: 4.6mm;
+    border-radius: 2pt;
+    border: 0.5pt solid rgba(0, 0, 0, 0.18);
+}
+
+/* Separador de capítulo */
+.nuevo-capitulo { break-before: page; }
+
+/* Nota al pie de página */
+.nota {
+    font-size: 8.4pt;
+    color: #6A574B;
+    border-top: 0.6pt solid #E6DCD7;
+    padding-top: 2mm;
+    margin-top: 4mm;
+}
+
+/* Evita huérfanos */
+p { orphans: 2; widows: 2; }
+h2, h3, h4 { break-after: avoid; }
+tr, .caja, figure, .proposito, .pasos li { break-inside: avoid; }
+
+/* Índice de tablas y figuras al final */
+.indices { font-size: 9pt; }
+.indices h3 { margin-top: 3mm; }
