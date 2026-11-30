@@ -1,3 +1,10 @@
+/**
+ * Gráfico de barras vertical.
+ * `data` admite valores nulos (una razón no calculable): la barra no se
+ * dibuja y la etiqueta muestra «N/D», en vez de romper el módulo con un
+ * error de formato. La escala se expande si el dato sale del rango fijado,
+ * de modo que ninguna barra queda recortada.
+ */
 function createBarChart(containerId, labels, data, options = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -14,9 +21,18 @@ function createBarChart(containerId, labels, data, options = {}) {
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
 
-    const minVal = options.minY !== undefined ? options.minY : Math.min(0, ...data);
-    const maxVal = options.maxY !== undefined ? options.maxY : Math.max(0, ...data);
-    const range = maxVal - minVal || 1;
+    // Valores utilizables: los nulos no participan del cálculo de la escala.
+    const valores = data.map(v => esNumero(v) ? v : null);
+    const definidos = valores.filter(v => v !== null);
+
+    let minVal = options.minY !== undefined ? options.minY : Math.min(0, ...definidos);
+    let maxVal = options.maxY !== undefined ? options.maxY : Math.max(0, ...definidos);
+    if (definidos.length > 0) {
+        minVal = Math.min(minVal, ...definidos);
+        maxVal = Math.max(maxVal, ...definidos);
+    }
+    if (minVal === maxVal) { minVal -= 1; maxVal += 1; }
+    const range = maxVal - minVal;
 
     function scaleY(value) {
         return padding.top + chartHeight - ((value - minVal) / range) * chartHeight;
@@ -66,22 +82,31 @@ function createBarChart(containerId, labels, data, options = {}) {
     const barWidth = chartWidth / (data.length * 1.8);
     const gap = chartWidth / (data.length * 2.8);
 
-    data.forEach((value, i) => {
+    valores.forEach((value, i) => {
         const x = padding.left + gap + i * (barWidth + gap);
-        const y = scaleY(value);
-        const h = zeroY - y;
 
-        ctx.fillStyle = value >= 0 ? 'oklch(0.520 0.165 40)' : 'oklch(0.540 0.175 25)';
-        ctx.fillRect(x, h >= 0 ? y : zeroY, barWidth, Math.abs(h));
+        if (value === null) {
+            // Sin dato: se rotula «N/D» y no se dibuja barra.
+            ctx.fillStyle = '#999';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('N/D', x + barWidth / 2, zeroY - 6);
+        } else {
+            const y = scaleY(value);
+            const h = zeroY - y;
 
-        // Value label
-        ctx.fillStyle = '#333';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'center';
-        const labelY = h >= 0 ? y - 6 : zeroY + Math.abs(h) + 14;
-        let labelText = value.toFixed(options.valueDecimals !== undefined ? options.valueDecimals : 1);
-        if (options.suffix) labelText += options.suffix;
-        ctx.fillText(labelText, x + barWidth / 2, labelY);
+            ctx.fillStyle = value >= 0 ? 'oklch(0.520 0.165 40)' : 'oklch(0.540 0.175 25)';
+            ctx.fillRect(x, h >= 0 ? y : zeroY, barWidth, Math.abs(h));
+
+            // Value label
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            const labelY = h >= 0 ? y - 6 : zeroY + Math.abs(h) + 14;
+            let labelText = value.toFixed(options.valueDecimals !== undefined ? options.valueDecimals : 1);
+            if (options.suffix) labelText += options.suffix;
+            ctx.fillText(labelText, x + barWidth / 2, labelY);
+        }
 
         // X label
         ctx.save();

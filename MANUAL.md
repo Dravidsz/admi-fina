@@ -24,12 +24,32 @@ En este módulo se editan:
 - Los movimientos de 2025 en las columnas **Debe** y **Haber**.
 - Los parámetros: acciones, ISR, días comerciales, unidades y precios de productos, precio de mercado por acción.
 
-El sistema informa si la balanza 2025 no cuadra, si el balance no cuadra, si el ISR calculado difiere de la cuenta 27 o si las ventas por producto no concilian con la cuenta 50.
+El sistema informa si la balanza 2025 no cuadra, si el balance no cuadra, si el ISR calculado difiere de la cuenta 27, si las ventas por producto no concilian con la cuenta 50 o si la caja no concilia con el flujo de efectivo del año.
+
+### Formato de los importes
+
+Todos los importes se muestran en **formato Panamá**:
+
+| Separador de millares | Separador decimal | Decimales | Moneda |
+| --- | --- | --- | --- |
+| coma (`,`) | punto (`.`) | dos, siempre | dólar estadounidense (USD) |
+
+```
+1,000.00      10,500.75      125,000.00      1,500,000.99
+```
+
+El formato es sólo visual: lo que se guarda sigue siendo el número. Puede escribir un importe con o sin separadores (`1,335,000.00`, `1335000`, `1.335.000,00`) y el sistema lo interpreta correctamente. Si un importe no se puede leer, el campo se marca en rojo y **la captura no se guarda**, para no guardar un valor mal interpretado.
+
+En las columnas de 2023 y 2024 un campo vacío significa «el caso no aporta saldo para ese año»; si escribe `0`, se guarda un cero explícito.
+
+### Parámetros con divisor
+
+Las **acciones comunes** y los **días comerciales** no pueden ser cero: si se dejan en cero o se escriben con un valor inválido, el aplicativo conserva el valor anterior e informa del motivo. Lo mismo ocurre con el ISR, que debe estar entre 0 y 100.
 
 ### Importar y exportar CSV
 
-- **Exportar CSV** descarga la balanza actual para respaldo o edición externa.
-- **Importar CSV** carga un archivo con las columnas `id, cuenta, grupo, naturaleza, saldo_2023, saldo_2024, debe_2025, haber_2025`.
+- **Exportar CSV** descarga la balanza actual para respaldo o edición externa. Las columnas numéricas se escriben sin separadores para que el archivo siga siendo legible por hoja de cálculo y vuelva a importarse sin pérdida.
+- **Importar CSV** carga un archivo con las columnas `id, cuenta, grupo, naturaleza, saldo_2023, saldo_2024, debe_2025, haber_2025`. Acepta importes con o sin separadores y campos entrecomillados. Si alguna fila tiene un importe ilegible, la importación se rechaza completa y se informa de cada fila problemática.
 
 ## 3. Estados financieros
 
@@ -54,8 +74,11 @@ También descompone el ROE con el sistema Du Pont y muestra el aporte de margen,
 El módulo 6 presenta:
 
 - Cambios absolutos y porcentuales del estado de resultados y el balance.
+- Detalle de los doce gastos de operación por cuenta.
 - Participación de cada partida sobre ventas netas o activo total.
 - Dos gráficos de barras: cambio porcentual clave y estructura de financiamiento.
+
+Cuando la base de una comparación es cero, el porcentaje se presenta como «N/D» y se mantiene el cambio absoluto.
 
 ## 6. Indicadores complementarios
 
@@ -68,6 +91,8 @@ El módulo 7 resuelve los literales a–g:
 - Utilidad neta frente a flujo de operación.
 - Descomposición Du Pont.
 - Costo de la política de crédito.
+
+Si un indicador no es calculable (por ejemplo, la relación P/U sin precio de mercado), se presenta como «N/D» seguido del motivo.
 
 ## 7. Restaurar caso base
 
@@ -88,5 +113,8 @@ Durante la sustentación puede:
 | --- | --- | --- |
 | Alerta de balanza descuadrada | Debe ≠ Haber en 2025 | Revisar el lado contable de la cuenta editada y su contrapartida. |
 | Alerta de balance descuadrado | Activos ≠ Pasivos + Capital | Verificar cuentas de activo, pasivo, capital y retenidas. |
+| Alerta de caja descuadrada | La caja capturada no corresponde a los flujos del año | Revisar la captura de caja y bancos de 2025. |
 | ISR difiere de cuenta 27 | Cambio en UAI no reflejado en la cuenta 27 | Ajustar la cuenta 27 al 25 % de la UAI. |
 | Ventas por producto difieren | Unidades o precios incorrectos | Revisar parámetros de productos. |
+| Un campo de importe aparece en rojo | El texto escrito no es un número | Escribir el importe con coma de millares y punto decimal, o sin separadores. |
+| Un indicador aparece como «N/D» | El divisor es cero (acciones, días comerciales, intereses) | Corregir el parámetro o la cuenta que deja el divisor en cero. |

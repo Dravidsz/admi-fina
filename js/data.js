@@ -81,21 +81,86 @@ const DEFAULT_PARAMS = {
     }
 };
 
+// Categorías contables de razones financieras (consigna 4.2.a del caso).
+// Fuente única de verdad: cada categoría declara las razones que contiene.
+const CATEGORIAS_RAZONES = [
+    {
+        id: 'rentabilidad',
+        nombre: 'Rentabilidad',
+        descripcion: 'Mide la capacidad de la empresa para generar utilidades: margen sobre ventas, retorno sobre los activos (ROA) y retorno sobre el capital (ROE).',
+        razones: ['margenUtilidad', 'roa', 'roe']
+    },
+    {
+        id: 'utilizacion_activos',
+        nombre: 'Utilización de activos',
+        descripcion: 'Evalúa la eficiencia con que se aprovechan los activos: velocidad de cobro, rotación de inventarios, de activos fijos y de activos totales.',
+        razones: ['rotacionCxc', 'ppc', 'rotacionInventario', 'rotacionActivosFijos', 'rotacionActivosTotales']
+    },
+    {
+        id: 'liquidez',
+        nombre: 'Liquidez',
+        descripcion: 'Verifica la capacidad de la empresa para atender sus obligaciones de corto plazo con los activos circulantes.',
+        razones: ['razonCirculante', 'razonRapida']
+    },
+    {
+        id: 'utilizacion_deudas',
+        nombre: 'Utilización de deudas',
+        descripcion: 'Analiza el nivel de endeudamiento y la capacidad de pago de intereses y cargos fijos.',
+        razones: ['deudasActivos', 'rotacionInteresGanado', 'coberturaCargosFijos']
+    }
+];
+
 const GASTOS_OPERATIVOS_IDS = [3, 20, 21, 22, 26, 35, 38, 42, 43, 44, 45, 46];
 
 const ASSET_GROUPS = ['activo_corriente', 'activo_fijo', 'otros_activos'];
 const LIABILITY_GROUPS = ['pasivo_corriente', 'pasivo_largo'];
 const EQUITY_GROUPS = ['capital', 'retenidas'];
 
+/**
+ * Carga los datos de trabajo.
+ * Si el almacenamiento local está corrupto o incompleto, se reparte con el
+ * caso base: un dato inválido no debe impedir que la aplicación arranque.
+ */
 function loadData() {
-    const saved = localStorage.getItem('altamira_data');
-    if (saved) {
-        return JSON.parse(saved);
-    }
-    return {
+    const base = {
         accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
         params: JSON.parse(JSON.stringify(DEFAULT_PARAMS))
     };
+
+    const saved = localStorage.getItem('altamira_data');
+    if (!saved) return base;
+
+    let parsed;
+    try {
+        parsed = JSON.parse(saved);
+    } catch (e) {
+        console.warn('Los datos guardados no son un JSON válido; se carga el caso base.', e);
+        return base;
+    }
+    if (!parsed || !Array.isArray(parsed.accounts) || !parsed.params) {
+        console.warn('Los datos guardados están incompletos; se carga el caso base.');
+        return base;
+    }
+
+    // Cuentas: se conserva lo guardado y se completan los campos ausentes.
+    parsed.accounts.forEach((acc, i) => {
+        const ref = base.accounts.find(a => a.id === acc.id) || base.accounts[i];
+        if (!ref) return;
+        ['id', 'cuenta', 'grupo', 'naturaleza'].forEach(k => {
+            if (acc[k] === undefined || acc[k] === null) acc[k] = ref[k];
+        });
+        ['saldo_2023', 'saldo_2024', 'debe_2025', 'haber_2025'].forEach(k => {
+            if (acc[k] === undefined) acc[k] = ref[k];
+            if (typeof acc[k] === 'string') acc[k] = parseNumero(acc[k]).valor;
+        });
+    });
+
+    // Parámetros: lo guardado prima; el caso base cubre lo que falte.
+    parsed.params = Object.assign({}, base.params, parsed.params);
+    parsed.params.productos = Object.assign({}, base.params.productos, parsed.params.productos || {});
+    parsed.params.referencias = Object.assign({}, base.params.referencias, parsed.params.referencias || {});
+
+    return parsed;
 }
 
 function saveData(data) {

@@ -234,6 +234,8 @@ th, td {
     text-align: right;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
+    /* Cifras de ancho fijo: las columnas de importes se alinean por decimal. */
+    font-variant-numeric: tabular-nums;
 }
 
 th {
@@ -290,6 +292,44 @@ input[type="number"]:focus, input[type="text"]:focus {
     outline: none;
     border-color: var(--primary-2);
     box-shadow: 0 0 0 3px oklch(from var(--primary) l c h / 0.12);
+}
+
+/* Campos de importe: formato Panamá (coma de millares, punto decimal). */
+.input-money {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    letter-spacing: 0.01em;
+}
+
+/* Importe que no se pudo interpretar: se marca y no se guarda. */
+.input-money.input-error,
+input.input-error {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+    color: oklch(0.35 0.12 25);
+}
+
+.input-money.input-error:focus,
+input.input-error:focus {
+    box-shadow: 0 0 0 3px oklch(from var(--danger) l c h / 0.18);
+}
+
+/* Nota sobre el formato de captura. */
+.nota-formato {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: var(--space-3);
+    max-width: 90ch;
+}
+
+/* Renglón de detalle dentro de un subtotal (gastos de operación). */
+tr.detalle td {
+    color: var(--ink-2);
+    font-size: 0.85rem;
+}
+
+tr.detalle td:first-child {
+    padding-left: var(--space-5);
 }
 
 .btn {
@@ -355,6 +395,157 @@ input[type="number"]:focus, input[type="text"]:focus {
 .status-neutral { background: var(--warning); }
 .status-unfavorable { background: var(--danger); }
 .status-nodata { background: var(--muted); }
+
+/* ── Filtros del módulo de razones ─────────────────────────────────── */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: var(--space-4);
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 260px;
+    flex: 1 1 auto;
+}
+
+.filter-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+}
+
+.filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.filter-pill:hover {
+    border-color: var(--primary-2);
+    color: var(--primary);
+}
+
+.filter-pill:focus-visible {
+    outline: 2px solid var(--primary-2);
+    outline-offset: 2px;
+}
+
+.filter-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--bg);
+    box-shadow: var(--shadow-sm);
+}
+
+.filter-pill.active .pill-count {
+    background: oklch(1.000 0.000 0 / 0.22);
+    color: var(--bg);
+}
+
+.pill-count {
+    background: var(--surface-3);
+    color: var(--ink-2);
+    border-radius: 999px;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cat-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.cat-rentabilidad { background: oklch(0.520 0.165 40); }
+.cat-utilizacion_activos { background: oklch(0.550 0.135 145); }
+.cat-liquidez { background: oklch(0.520 0.130 220); }
+.cat-utilizacion_deudas { background: oklch(0.480 0.130 300); }
+
+.filter-summary {
+    margin-bottom: var(--space-4);
+}
+
+.filter-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.85rem;
+    color: var(--ink-2);
+}
+
+.summary-chip {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    font-weight: 500;
+}
+
+.summary-chip .status-dot {
+    margin-right: 0.35rem;
+    vertical-align: middle;
+}
+
+.filter-note {
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
+    border-left: 3px solid var(--primary-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.85rem;
+}
+
+.ratio-name {
+    font-weight: 600;
+}
+
+.ratio-cat {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 2px;
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+.empty-state {
+    padding: var(--space-6);
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
 
 .canvas-container {
     position: relative;

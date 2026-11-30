@@ -36,13 +36,55 @@ setTimeout(() => {
     check(app.querySelector('h2'), 'Módulo inicial renderizado');
     check(app.innerHTML.includes('Captura y validación'), 'Módulo inicial es Captura');
 
+    // ── Captura: el formato visual no altera el valor almacenado ────────
+    const inputCxc = document.querySelector('#accounts-body input[data-id="10"][data-side="debe"]');
+    check(inputCxc && inputCxc.value === '1,335,000.00', 'El campo muestra el importe en formato Panamá');
+    check(inputCxc && inputCxc.type === 'text', 'El campo de captura es de texto (control del formato)');
+
+    if (inputCxc) {
+        inputCxc.value = '1,500,000.75';
+        document.getElementById('save-capture').click();
+        const guardado = JSON.parse(window.localStorage.getItem('altamira_data'));
+        const cxc = guardado.accounts.find(a => a.id === 10);
+        check(cxc.debe_2025 === 1500000.75, 'El valor almacenado es el número sin separadores');
+        check(typeof cxc.debe_2025 === 'number', 'El dato almacenado conserva el tipo numérico');
+    }
+
+    // Un cero explícito se conserva como cero, no como campo vacío.
+    const inputCaja = document.querySelector('#accounts-body input[data-id="5"][data-side="debe"]');
+    if (inputCaja) {
+        inputCaja.value = '0';
+        document.getElementById('save-capture').click();
+        const guardado = JSON.parse(window.localStorage.getItem('altamira_data'));
+        check(guardado.accounts.find(a => a.id === 5).debe_2025 === 0, 'Un cero explícito se guarda como 0');
+    }
+
+    // Un importe con formato europeo se interpreta correctamente.
+    const inputVentas = document.querySelector('#accounts-body input[data-id="50"][data-side="haber"]');
+    if (inputVentas) {
+        inputVentas.value = '9.540.000,50';
+        document.getElementById('save-capture').click();
+        const guardado = JSON.parse(window.localStorage.getItem('altamira_data'));
+        check(guardado.accounts.find(a => a.id === 50).haber_2025 === 9540000.5, 'El formato europeo se interpreta sin truncar el importe');
+    }
+
+    // Un importe ilegible no se guarda: la captura se rechaza.
+    if (inputVentas) {
+        const inputVentas2 = document.querySelector('#accounts-body input[data-id="50"][data-side="haber"]');
+        inputVentas2.value = 'abc';
+        window.alert = () => {};
+        document.getElementById('save-capture').click();
+        const guardado = JSON.parse(window.localStorage.getItem('altamira_data'));
+        check(guardado.accounts.find(a => a.id === 50).haber_2025 === 9540000.5, 'Un importe inválido no altera lo guardado');
+    }
+
     // Simular navegación a Estado de resultados
     const incomeBtn = document.querySelector('[data-module="income"]');
     if (incomeBtn) {
         incomeBtn.click();
         check(app.innerHTML.includes('Estado de resultados'), 'Navegación a Estado de resultados funciona');
-        check(app.innerHTML.includes('8,575,000'), 'Ventas netas 2024 renderizadas');
-        check(app.innerHTML.includes('9,311,000'), 'Ventas netas 2025 renderizadas');
+        check(app.innerHTML.includes('8,575,000.00'), 'Ventas netas 2024 con dos decimales');
+        check(app.innerHTML.includes('9,311,000.50'), 'Ventas netas 2025 con dos decimales');
     }
 
     // Simular navegación a Razones

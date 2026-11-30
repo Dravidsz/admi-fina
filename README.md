@@ -8,6 +8,39 @@ Aplicativo web de análisis financiero para el caso de examen parcial n.º 3 de 
 - Persistencia local mediante `localStorage`.
 - Gráficos nativos con Canvas API.
 
+## Formato numérico (Panamá)
+
+Todas las operaciones monetarias del aplicativo siguen una política única,
+definida en `js/format.js`:
+
+| Regla | Valor |
+| --- | --- |
+| Separador de millares | coma (`,`) |
+| Separador decimal | punto (`.`) |
+| Decimales monetarios | dos (2), siempre |
+| Moneda | dólar estadounidense (USD) |
+
+```
+1,000.00      10,500.75      125,000.00      1,500,000.99
+```
+
+**Los separadores son únicamente visuales.** El valor persistido en
+`localStorage` y el que circula por el motor siguen siendo el número sin
+separadores; la captura y la importación de CSV convierten el texto en
+número al guardar. Un importe que no se puede interpretar aborta la captura
+en lugar de almacenarse mal.
+
+El motor además:
+
+- redondea con criterio contable (half-up), no con el redondeo binario de
+  `toFixed`;
+- registra el ISR al centavo y conserva la precisión del resto de los
+  cálculos hasta el momento de mostrarlos;
+- trata toda división con un divisor protegido: un divisor en cero produce
+  «N/D · <motivo>», nunca `Infinity` ni un semáforo engañoso;
+- concilia la caja (saldo inicial + variación de los tres flujos = saldo
+  final) y advierte cuando la captura no cuadra.
+
 ## Ejecución
 
 ### Opción recomendada: `npm run dev`
@@ -41,12 +74,14 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 ├── index.html          # Menú principal y contenedores
 ├── css/styles.css      # Estilos
 ├── js/
+│   ├── format.js       # Política de formato numérico (fuente única de verdad)
 │   ├── data.js         # Catálogo de cuentas y parámetros base
 │   ├── engine.js       # Motor de cálculo financiero
 │   ├── charts.js       # Gráficos de canvas
 │   └── app.js          # Interfaz y navegación
 ├── test/
 │   ├── engine.test.js  # Pruebas del motor de cálculo
+│   ├── format.test.js  # Pruebas del formato numérico y del parser
 │   └── ui.test.js      # Pruebas básicas de interfaz
 └── README.md
 ```
@@ -65,9 +100,12 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 
 ```bash
 npm install
-npm test        # Motor de cálculo
-npm run test-ui # Interfaz con jsdom
+npm test        # Motor de cálculo y formato numérico
+npm run test-ui # Interfaz con jsdom (requiere el servidor activo)
 ```
+
+`npm run test-ui` carga la aplicación en un navegador sin cabeza, por lo que
+necesita el servidor levantado en otra terminal (`npm start`).
 
 ## Datos de entrada
 

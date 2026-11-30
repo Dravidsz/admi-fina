@@ -1,6 +1,88 @@
 let appData = loadData();
 let currentModule = 'capture';
 
+// Estado del filtro del módulo 5. Vive fuera del render porque
+// loadModule() reconstruye el DOM en cada clic del menú.
+let ratioFilter = { categoria: 'todas', estado: 'todas' };
+
+// Avisos de la última captura (parámetros rechazados o importes inválidos).
+let captureWarnings = [];
+
+/**
+ * Escapa texto antes de insertarlo en HTML.
+ * Los nombres de cuenta provienen del CSV y pueden traer comillas o ángulos.
+ */
+function esc(texto) {
+    return String(texto === null || texto === undefined ? '' : texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * Campo de captura de un importe.
+ * El valor se muestra en formato Panamá (coma de millares, punto decimal,
+ * dos decimales) pero el dato persistido sigue siendo el número sin
+ * separadores: el formato es sólo visual.
+ */
+function campoImporte(atributos, valor, etiqueta) {
+    return `<input type="text" class="input-money" inputmode="decimal" autocomplete="off"
+        ${atributos} value="${esc(formatearImporte(valor))}"
+        aria-label="${esc(etiqueta)}" spellcheck="false">`;
+}
+
+/**
+ * Campo de parámetro. A diferencia del importe de una cuenta, los
+ * parámetros admiten decimales variables (por eso el ISR muestra 25.00 y
+ * las unidades 1,160,000 sin decimales).
+ */
+function campoParametro(id, valor, decimales, etiqueta) {
+    // Coerción: datos guardados por versiones anteriores podían traer el
+    // precio de mercado como texto.
+    const numero = typeof valor === 'string' ? aNumero(valor, null) : valor;
+    const contenido = (numero === null || numero === undefined) ? '' : fmtNumero(numero, decimales);
+    return `<input type="text" class="input-money" inputmode="decimal" autocomplete="off"
+        id="${id}" value="${esc(contenido)}"
+        aria-label="${esc(etiqueta)}" spellcheck="false">`;
+}
+
+// Formateadores de razones.
+// Un valor no calculable es null: `null * 100` en JavaScript devuelve 0,
+// por lo que hay que comprobarlo antes de escalar a porcentaje.
+const fmtPctRazon = v => esNumero(v) ? fmtPct(v * 100) : TEXTO_SIN_DATOS;
+const fmtRatioRazon = v => esNumero(v) ? fmtRatio(v) : TEXTO_SIN_DATOS;
+const fmtDaysRazon = v => esNumero(v) ? fmtDays(v) : TEXTO_SIN_DATOS;
+
+// Registro de las 13 razones: clave del motor, nombre visible y formato.
+const RATIO_DEFS = [
+    { key: 'margenUtilidad', nombre: 'Margen de utilidad', fmt: fmtPctRazon },
+    { key: 'roa', nombre: 'ROA', fmt: fmtPctRazon },
+    { key: 'roe', nombre: 'ROE', fmt: fmtPctRazon },
+    { key: 'rotacionCxc', nombre: 'Rotación de CxC', fmt: fmtRatioRazon },
+    { key: 'ppc', nombre: 'Periodo promedio de cobranza', fmt: fmtDaysRazon },
+    { key: 'rotacionInventario', nombre: 'Rotación de inventario', fmt: fmtRatioRazon },
+    { key: 'rotacionActivosFijos', nombre: 'Rotación de activos fijos', fmt: fmtRatioRazon },
+    { key: 'rotacionActivosTotales', nombre: 'Rotación de activos totales', fmt: fmtRatioRazon },
+    { key: 'razonCirculante', nombre: 'Razón circulante', fmt: fmtRatioRazon },
+    { key: 'razonRapida', nombre: 'Razón rápida', fmt: fmtRatioRazon },
+    { key: 'deudasActivos', nombre: 'Deudas a activos totales', fmt: fmtPctRazon },
+    { key: 'rotacionInteresGanado', nombre: 'Rotación del interés ganado', fmt: fmtRatioRazon },
+    { key: 'coberturaCargosFijos', nombre: 'Cobertura de cargos fijos', fmt: fmtRatioRazon }
+];
+
+// Categoría contable a la que pertenece una razón.
+function categoriaDe(key) {
+    return CATEGORIAS_RAZONES.find(c => c.razones.includes(key));
+}
+
+// Semáforo de una razón para el año indicado, contra la referencia de industria.
+function estadoRazon(def, ratios, year) {
+    const r = ratios[year][def.key];
+    return getStatus(r.value, ratios[2024][def.key].ref, r.favorable, r.motivo);
+}
+
 function init() {
     renderMenu();
     loadModule('capture');
@@ -45,7 +127,7 @@ function renderAlerts(container, validation) {
     validation.alerts.forEach(alert => {
         const div = document.createElement('div');
         div.className = `alert alert-${alert.type}`;
-        div.innerHTML = `<span>${alert.type === 'success' ? '✓' : alert.type === 'danger' ? '✕' : '⚠'}</span><span>${alert.message}</span>`;
+        div.innerHTML = `<span>${alert.type === 'success' ? '✓' : alert.type === 'danger' ? '✕' : '⚠'}</span><span>${esc(alert.message)}</span>`;
         container.appendChild(div);
     });
 }
@@ -56,6 +138,14 @@ function renderCapture(container) {
     container.appendChild(div);
 
     renderAlerts(div, validation);
+
+    // Avisos de la captura anterior (parámetros rechazados, etc.).
+    captureWarnings.forEach(mensaje => {
+        const alerta = document.createElement('div');
+        alerta.className = 'alert alert-warning';
+        alerta.innerHTML = `<span>⚠</span><span>${esc(mensaje)}</span>`;
+        div.appendChild(alerta);
+    });
 
     const summary = document.createElement('div');
     summary.className = 'grid-2';
@@ -86,6 +176,13 @@ function renderCapture(container) {
     `;
     div.appendChild(actions);
 
+    const nota = document.createElement('p');
+    nota.className = 'nota-formato';
+    nota.innerHTML = `Los importes se muestran en <strong>formato Panamá</strong>: coma para los millares, punto para los decimales y
+        <strong>dos decimales</strong> siempre (moneda ${esc(MONEDA)}). El formato es sólo visual: el valor que se guarda
+        y el que usa el motor siguen siendo el número sin separadores.`;
+    div.appendChild(nota);
+
     const tableWrapper = document.createElement('div');
     tableWrapper.className = 'table-responsive';
     tableWrapper.innerHTML = `
@@ -109,14 +206,15 @@ function renderCapture(container) {
     const tbody = tableWrapper.querySelector('#accounts-body');
     appData.accounts.forEach(acc => {
         const tr = document.createElement('tr');
+        const etiqueta = `${acc.cuenta} — saldo 2023`;
         tr.innerHTML = `
             <td>${acc.id}</td>
-            <td>${acc.cuenta}</td>
-            <td>${acc.grupo}</td>
-            <td><input type="number" data-id="${acc.id}" data-year="2023" value="${acc.saldo_2023 !== null && acc.saldo_2023 !== undefined ? acc.saldo_2023 : ''}"></td>
-            <td><input type="number" data-id="${acc.id}" data-year="2024" value="${acc.saldo_2024 !== null && acc.saldo_2024 !== undefined ? acc.saldo_2024 : ''}"></td>
-            <td><input type="number" data-id="${acc.id}" data-year="2025" data-side="debe" value="${acc.debe_2025 || ''}"></td>
-            <td><input type="number" data-id="${acc.id}" data-year="2025" data-side="haber" value="${acc.haber_2025 || ''}"></td>
+            <td>${esc(acc.cuenta)}</td>
+            <td>${esc(acc.grupo)}</td>
+            <td>${campoImporte(`data-id="${acc.id}" data-year="2023"`, acc.saldo_2023, etiqueta)}</td>
+            <td>${campoImporte(`data-id="${acc.id}" data-year="2024"`, acc.saldo_2024, `${acc.cuenta} — saldo 2024`)}</td>
+            <td>${campoImporte(`data-id="${acc.id}" data-year="2025" data-side="debe"`, acc.debe_2025, `${acc.cuenta} — debe 2025`)}</td>
+            <td>${campoImporte(`data-id="${acc.id}" data-year="2025" data-side="haber"`, acc.haber_2025, `${acc.cuenta} — haber 2025`)}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -126,29 +224,30 @@ function renderCapture(container) {
     paramsDiv.innerHTML = `<h2>Parámetros del caso</h2>`;
     paramsDiv.innerHTML += `
         <div class="form-row">
-            <div class="form-group"><label>Acciones comunes</label><input type="number" id="param-acciones" value="${appData.params.acciones}"></div>
-            <div class="form-group"><label>Valor nominal</label><input type="number" id="param-valor-nominal" value="${appData.params.valor_nominal}"></div>
-            <div class="form-group"><label>ISR (%)</label><input type="number" id="param-isr" value="${(appData.params.isr * 100).toFixed(2)}"></div>
-            <div class="form-group"><label>Días comerciales</label><input type="number" id="param-dias" value="${appData.params.dias_comerciales}"></div>
+            <div class="form-group"><label>Acciones comunes</label>${campoParametro('param-acciones', appData.params.acciones, 0, 'Acciones comunes')}</div>
+            <div class="form-group"><label>Valor nominal</label>${campoParametro('param-valor-nominal', appData.params.valor_nominal, 2, 'Valor nominal')}</div>
+            <div class="form-group"><label>ISR (%)</label>${campoParametro('param-isr', appData.params.isr * 100, 2, 'ISR porcentual')}</div>
+            <div class="form-group"><label>Días comerciales</label>${campoParametro('param-dias', appData.params.dias_comerciales, 0, 'Días comerciales')}</div>
         </div>
         <h3>Productos 2025</h3>
         <div class="form-row">
-            <div class="form-group"><label>Unidades garrafones</label><input type="number" id="param-garrafones-u" value="${appData.params.productos.garrafones.unidades}"></div>
-            <div class="form-group"><label>Precio garrafón</label><input type="number" id="param-garrafones-p" value="${appData.params.productos.garrafones.precio}"></div>
-            <div class="form-group"><label>Unidades cubetas</label><input type="number" id="param-cubetas-u" value="${appData.params.productos.cubetas.unidades}"></div>
-            <div class="form-group"><label>Precio cubeta</label><input type="number" id="param-cubetas-p" value="${appData.params.productos.cubetas.precio}"></div>
+            <div class="form-group"><label>Unidades garrafones</label>${campoParametro('param-garrafones-u', appData.params.productos.garrafones.unidades, 0, 'Unidades de garrafones')}</div>
+            <div class="form-group"><label>Precio garrafón</label>${campoParametro('param-garrafones-p', appData.params.productos.garrafones.precio, 2, 'Precio del garrafón')}</div>
+            <div class="form-group"><label>Unidades cubetas</label>${campoParametro('param-cubetas-u', appData.params.productos.cubetas.unidades, 0, 'Unidades de cubetas')}</div>
+            <div class="form-group"><label>Precio cubeta</label>${campoParametro('param-cubetas-p', appData.params.productos.cubetas.precio, 2, 'Precio de la cubeta')}</div>
         </div>
         <h3>Precio de mercado por acción</h3>
+        <p class="nota-formato">Opcional. Si se deja vacío, la relación P/U se presenta como «N/D · falta precio de mercado».</p>
         <div class="form-row">
-            <div class="form-group"><label>Precio 2024</label><input type="number" id="param-precio-2024" value="${appData.params.precio_mercado_2024 || ''}"></div>
-            <div class="form-group"><label>Precio 2025</label><input type="number" id="param-precio-2025" value="${appData.params.precio_mercado_2025 || ''}"></div>
+            <div class="form-group"><label>Precio 2024</label>${campoParametro('param-precio-2024', appData.params.precio_mercado_2024, 2, 'Precio de mercado 2024')}</div>
+            <div class="form-group"><label>Precio 2025</label>${campoParametro('param-precio-2025', appData.params.precio_mercado_2025, 2, 'Precio de mercado 2025')}</div>
         </div>
     `;
     container.appendChild(paramsDiv);
 
     document.getElementById('save-capture').addEventListener('click', () => {
-        saveCaptureData();
-        loadModule('capture');
+        const guardado = saveCaptureData();
+        if (guardado) loadModule('capture');
     });
     document.getElementById('reset-capture').addEventListener('click', () => {
         if (confirm('¿Restaurar el caso base? Se perderán los cambios.')) {
@@ -163,41 +262,146 @@ function renderCapture(container) {
     document.getElementById('import-capture').addEventListener('change', importCSV);
 }
 
+/**
+ * Lee un parámetro del formulario.
+ * Devuelve { valor, valido, vacio }: `valor` es null cuando el campo está
+ * vacío o no se puede interpretar.
+ */
+function leerParametro(id) {
+    const el = document.getElementById(id);
+    if (!el) return { valor: null, valido: true, vacio: true };
+    const parsed = parseNumero(el.value);
+    if (!parsed.valido) {
+        el.classList.add('input-error');
+        return { valor: null, valido: false, vacio: false, motivo: parsed.motivo };
+    }
+    el.classList.remove('input-error');
+    return { valor: parsed.valor, valido: true, vacio: parsed.valor === null };
+}
+
+/**
+ * Guarda la captura.
+ * Los importes se interpretan con el parser tolerante (admite coma de
+ * millares, punto decimal, signo contable y símbolos de moneda). Un importe
+ * ilegible aborta la captura: es preferible no guardar a guardar un valor
+ * mal interpretado.
+ */
 function saveCaptureData() {
+    const errores = [];
+    const avisos = [];
+
     document.querySelectorAll('#accounts-body input').forEach(input => {
-        const id = parseInt(input.dataset.id);
-        const year = parseInt(input.dataset.year);
+        const id = parseInt(input.dataset.id, 10);
+        const year = parseInt(input.dataset.year, 10);
         const side = input.dataset.side;
-        const val = input.value === '' ? 0 : parseFloat(input.value);
         const acc = appData.accounts.find(a => a.id === id);
-        if (year === 2023) acc.saldo_2023 = val || null;
-        else if (year === 2024) acc.saldo_2024 = val || null;
-        else if (year === 2025) {
-            if (side === 'debe') acc.debe_2025 = val;
-            else acc.haber_2025 = val;
+        if (!acc) return;
+
+        const parsed = parseNumero(input.value);
+        if (!parsed.valido) {
+            input.classList.add('input-error');
+            errores.push(`Cuenta ${id} (${acc.cuenta}): ${parsed.motivo} — «${input.value}»`);
+            return;
+        }
+        input.classList.remove('input-error');
+
+        if (year === 2023 || year === 2024) {
+            // Campo vacío = el caso no aporta saldo para ese año.
+            // Un cero escrito explícitamente se conserva como cero.
+            acc[year === 2023 ? 'saldo_2023' : 'saldo_2024'] = parsed.valor;
+        } else if (year === 2025) {
+            // En 2025 ambos lados son magnitudes: vacío equivale a cero.
+            const valor = parsed.valor === null ? 0 : parsed.valor;
+            if (side === 'debe') acc.debe_2025 = valor;
+            else acc.haber_2025 = valor;
         }
     });
 
-    appData.params.acciones = parseFloat(document.getElementById('param-acciones').value) || 0;
-    appData.params.valor_nominal = parseFloat(document.getElementById('param-valor-nominal').value) || 0;
-    appData.params.isr = (parseFloat(document.getElementById('param-isr').value) || 0) / 100;
-    appData.params.dias_comerciales = parseFloat(document.getElementById('param-dias').value) || 360;
-    appData.params.productos.garrafones.unidades = parseFloat(document.getElementById('param-garrafones-u').value) || 0;
-    appData.params.productos.garrafones.precio = parseFloat(document.getElementById('param-garrafones-p').value) || 0;
-    appData.params.productos.cubetas.unidades = parseFloat(document.getElementById('param-cubetas-u').value) || 0;
-    appData.params.productos.cubetas.precio = parseFloat(document.getElementById('param-cubetas-p').value) || 0;
-    appData.params.precio_mercado_2024 = document.getElementById('param-precio-2024').value || '';
-    appData.params.precio_mercado_2025 = document.getElementById('param-precio-2025').value || '';
+    if (errores.length > 0) {
+        alert('No se guardó la captura. Corrija los importes marcados en rojo:\n\n' + errores.join('\n'));
+        return false;
+    }
 
+    const params = appData.params;
+
+    const acciones = leerParametro('param-acciones');
+    if (!acciones.valido) {
+        avisos.push(`Acciones comunes: ${acciones.motivo}. Se conservó el valor anterior (${fmtNumero(params.acciones)}).`);
+    } else if (acciones.vacio || acciones.valor <= 0) {
+        avisos.push(`Las acciones comunes deben ser un número mayor que cero. Se conservó el valor anterior (${fmtNumero(params.acciones)}).`);
+    } else {
+        params.acciones = acciones.valor;
+    }
+
+    const dias = leerParametro('param-dias');
+    if (!dias.valido) {
+        avisos.push(`Días comerciales: ${dias.motivo}. Se conservó el valor anterior (${fmtNumero(params.dias_comerciales)}).`);
+    } else if (dias.vacio || dias.valor <= 0) {
+        avisos.push(`Los días comerciales deben ser un número mayor que cero. Se conservó el valor anterior (${fmtNumero(params.dias_comerciales)}).`);
+    } else {
+        params.dias_comerciales = dias.valor;
+    }
+
+    const isr = leerParametro('param-isr');
+    if (!isr.valido || isr.vacio || isr.valor < 0 || isr.valor > 100) {
+        avisos.push(`El ISR debe ser un porcentaje entre 0 y 100. Se conservó el valor anterior (${fmtNumero(params.isr * 100, 2)} %).`);
+    } else {
+        params.isr = isr.valor / 100;
+    }
+
+    const nominal = leerParametro('param-valor-nominal');
+    if (nominal.valido && !nominal.vacio && nominal.valor > 0) params.valor_nominal = nominal.valor;
+
+    const garU = leerParametro('param-garrafones-u');
+    if (garU.valido && !garU.vacio && garU.valor >= 0) params.productos.garrafones.unidades = garU.valor;
+    const garP = leerParametro('param-garrafones-p');
+    if (garP.valido && !garP.vacio && garP.valor >= 0) params.productos.garrafones.precio = garP.valor;
+    const cubU = leerParametro('param-cubetas-u');
+    if (cubU.valido && !cubU.vacio && cubU.valor >= 0) params.productos.cubetas.unidades = cubU.valor;
+    const cubP = leerParametro('param-cubetas-p');
+    if (cubP.valido && !cubP.vacio && cubP.valor >= 0) params.productos.cubetas.precio = cubP.valor;
+
+    // El precio de mercado es opcional: vacío significa "sin dato".
+    ['param-precio-2024', 'param-precio-2025'].forEach((id, i) => {
+        const precio = leerParametro(id);
+        const clave = i === 0 ? 'precio_mercado_2024' : 'precio_mercado_2025';
+        if (!precio.valido) {
+            avisos.push(`Precio de mercado ${2024 + i}: ${precio.motivo}. Se conservó el valor anterior.`);
+        } else if (precio.vacio) {
+            params[clave] = null;
+        } else if (precio.valor > 0) {
+            params[clave] = precio.valor;
+        } else {
+            avisos.push(`El precio de mercado ${2024 + i} debe ser mayor que cero.`);
+        }
+    });
+
+    captureWarnings = avisos;
     saveData(appData);
+    return true;
 }
 
+/**
+ * Exporta la balanza actual.
+ * Las columnas numéricas se escriben SIN separadores para que el archivo
+ * siga siendo legible por hoja de cálculo y vuelva a importarse sin
+ * pérdida: el formato Panamá es visual, no altera el dato almacenado.
+ */
 function exportCSV() {
-    let csv = 'id,cuenta,grupo,naturaleza,saldo_2023,saldo_2024,debe_2025,haber_2025\n';
-    appData.accounts.forEach(a => {
-        csv += `${a.id},"${a.cuenta}",${a.grupo},${a.naturaleza},${a.saldo_2023 !== null && a.saldo_2023 !== undefined ? a.saldo_2023 : ''},${a.saldo_2024 !== null && a.saldo_2024 !== undefined ? a.saldo_2024 : ''},${a.debe_2025 || 0},${a.haber_2025 || 0}\n`;
-    });
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const cabecera = 'id,cuenta,grupo,naturaleza,saldo_2023,saldo_2024,debe_2025,haber_2025';
+    const filas = appData.accounts.map(a => [
+        a.id,
+        escaparCSV(a.cuenta),
+        escaparCSV(a.grupo),
+        escaparCSV(a.naturaleza),
+        a.saldo_2023 === null || a.saldo_2023 === undefined ? '' : aNumero(a.saldo_2023, 0),
+        a.saldo_2024 === null || a.saldo_2024 === undefined ? '' : aNumero(a.saldo_2024, 0),
+        aNumero(a.debe_2025, 0),
+        aNumero(a.haber_2025, 0)
+    ].join(','));
+
+    const csv = [cabecera, ...filas].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -206,14 +410,25 @@ function exportCSV() {
     URL.revokeObjectURL(url);
 }
 
+/**
+ * Importa una balanza desde CSV.
+ * Acepta importes con o sin separadores («1,335,000.00», «1.335.000,00»,
+ * «1335000») y campos entrecomillados. Si algún importe es ilegible, la
+ * importación se rechaza completa: no se guarda un archivo a medias.
+ */
 function importCSV(event) {
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-        const text = e.target.result;
-        const lines = text.split('\n').filter(line => line.trim());
-        const headers = lines[0].split(',').map(h => h.trim());
+        event.target.value = '';
+        const filas = parsearCSV(e.target.result);
+        if (filas.length < 2) {
+            alert('El archivo no contiene datos de la balanza.');
+            return;
+        }
+
+        const headers = filas[0].map(h => h.trim());
         const idIdx = headers.indexOf('id');
         const s23Idx = headers.indexOf('saldo_2023');
         const s24Idx = headers.indexOf('saldo_2024');
@@ -221,24 +436,60 @@ function importCSV(event) {
         const haberIdx = headers.indexOf('haber_2025');
 
         if (idIdx < 0 || debeIdx < 0 || haberIdx < 0) {
-            alert('CSV no tiene las columnas requeridas: id, debe_2025, haber_2025');
+            alert('El CSV no tiene las columnas requeridas: id, debe_2025, haber_2025');
             return;
         }
 
-        for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',');
-            const id = parseInt(cols[idIdx]);
+        const errores = [];
+        let actualizadas = 0;
+
+        for (let i = 1; i < filas.length; i++) {
+            const cols = filas[i];
+            const idTexto = (cols[idIdx] || '').trim();
+            const id = parseInt(idTexto, 10);
             const acc = appData.accounts.find(a => a.id === id);
-            if (acc) {
-                if (s23Idx >= 0) acc.saldo_2023 = cols[s23Idx] ? parseFloat(cols[s23Idx]) : null;
-                if (s24Idx >= 0) acc.saldo_2024 = cols[s24Idx] ? parseFloat(cols[s24Idx]) : null;
-                acc.debe_2025 = parseFloat(cols[debeIdx]) || 0;
-                acc.haber_2025 = parseFloat(cols[haberIdx]) || 0;
+
+            if (!acc) {
+                errores.push(`Fila ${i + 1}: el id «${idTexto}» no corresponde a ninguna de las 50 cuentas.`);
+                continue;
             }
+
+            const leerColumna = (indice, etiqueta) => {
+                if (indice < 0) return { valor: null, ok: true };
+                const texto = cols[indice];
+                if (texto === undefined || texto === null || texto.trim() === '') {
+                    return { valor: null, ok: true };
+                }
+                const parsed = parseNumero(texto);
+                if (!parsed.valido) {
+                    errores.push(`Fila ${i + 1} (cuenta ${id}, ${acc.cuenta}), ${etiqueta}: ${parsed.motivo} — «${texto.trim()}».`);
+                    return { valor: null, ok: false };
+                }
+                return { valor: parsed.valor, ok: true };
+            };
+
+            const s23 = leerColumna(s23Idx, 'saldo_2023');
+            const s24 = leerColumna(s24Idx, 'saldo_2024');
+            const debe = leerColumna(debeIdx, 'debe_2025');
+            const haber = leerColumna(haberIdx, 'haber_2025');
+
+            if (!s23.ok || !s24.ok || !debe.ok || !haber.ok) continue;
+
+            acc.saldo_2023 = s23.valor;
+            acc.saldo_2024 = s24.valor;
+            acc.debe_2025 = debe.valor === null ? 0 : debe.valor;
+            acc.haber_2025 = haber.valor === null ? 0 : haber.valor;
+            actualizadas++;
         }
+
+        if (errores.length > 0) {
+            alert('La importación se rechazó. Corrija el archivo y vuelva a intentarlo:\n\n' + errores.join('\n'));
+            return;
+        }
+
         saveData(appData);
         loadModule('capture');
-        alert('CSV importado correctamente');
+        alert(`CSV importado correctamente: ${actualizadas} cuentas actualizadas.`);
     };
     reader.readAsText(file);
 }
@@ -273,7 +524,7 @@ function renderIncomeStatement(container) {
                 <tr class="subtotal"><td>Utilidad antes de impuestos</td><td>${fmtMoney(inc24.uai)}</td><td>${fmtMoney(inc25.uai)}</td></tr>
                 <tr><td>ISR del periodo</td><td>${fmtMoney(-inc24.isr)}</td><td>${fmtMoney(-inc25.isr)}</td></tr>
                 <tr class="total"><td>Utilidad neta</td><td>${fmtMoney(inc24.utilidadNeta)}</td><td>${fmtMoney(inc25.utilidadNeta)}</td></tr>
-                <tr><td>Utilidad por acción</td><td>${fmtMoney(inc24.upa)}</td><td>${fmtMoney(inc25.upa)}</td></tr>
+                <tr><td>Utilidad por acción</td><td>${fmtImporteND(inc24.upa, inc24.upaMotivo)}</td><td>${fmtImporteND(inc25.upa, inc25.upaMotivo)}</td></tr>
             </tbody>
         </table>
     `;
@@ -375,57 +626,119 @@ function renderRatios(container) {
     const div = createModuleHeader('5. Razones financieras y sistema Du Pont');
     container.appendChild(div);
 
-    const ratioDefs = [
-        { key: 'margenUtilidad', name: 'Margen de utilidad', fmt: v => fmtPct(v * 100), unit: '%' },
-        { key: 'roa', name: 'ROA', fmt: v => fmtPct(v * 100), unit: '%' },
-        { key: 'roe', name: 'ROE', fmt: v => fmtPct(v * 100), unit: '%' },
-        { key: 'rotacionCxc', name: 'Rotación de CxC', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'ppc', name: 'Periodo promedio de cobranza', fmt: v => fmtDays(v), unit: 'días' },
-        { key: 'rotacionInventario', name: 'Rotación de inventario', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'rotacionActivosFijos', name: 'Rotación de activos fijos', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'rotacionActivosTotales', name: 'Rotación de activos totales', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'razonCirculante', name: 'Razón circulante', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'razonRapida', name: 'Razón rápida', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'deudasActivos', name: 'Deudas a activos totales', fmt: v => fmtPct(v * 100), unit: '%' },
-        { key: 'rotacionInteresGanado', name: 'Rotación del interés ganado', fmt: v => fmtRatio(v), unit: '×' },
-        { key: 'coberturaCargosFijos', name: 'Cobertura de cargos fijos', fmt: v => fmtRatio(v), unit: '×' }
-    ];
+    // ── Barra de filtros ────────────────────────────────────────────────
+    const filterBar = document.createElement('div');
+    filterBar.className = 'filter-bar';
+    filterBar.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Categoría contable</span>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill${ratioFilter.categoria === 'todas' ? ' active' : ''}" data-cat="todas">Todas<span class="pill-count">${RATIO_DEFS.length}</span></button>
+                ${CATEGORIAS_RAZONES.map(c => `
+                    <button type="button" class="filter-pill${ratioFilter.categoria === c.id ? ' active' : ''}" data-cat="${c.id}">
+                        <span class="cat-dot cat-${c.id}"></span>${c.nombre}<span class="pill-count">${c.razones.length}</span>
+                    </button>`).join('')}
+            </div>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Semáforo vs. industria (2025)</span>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill${ratioFilter.estado === 'todas' ? ' active' : ''}" data-est="todas">Todos</button>
+                <button type="button" class="filter-pill${ratioFilter.estado === 'favorable' ? ' active' : ''}" data-est="favorable">Favorables</button>
+                <button type="button" class="filter-pill${ratioFilter.estado === 'desfavorable' ? ' active' : ''}" data-est="desfavorable">Desfavorables</button>
+                <button type="button" class="filter-pill${ratioFilter.estado === 'igual' ? ' active' : ''}" data-est="igual">Iguales a referencia</button>
+            </div>
+        </div>
+    `;
+    div.appendChild(filterBar);
 
+    filterBar.querySelectorAll('[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            ratioFilter.categoria = btn.dataset.cat;
+            loadModule('ratios');
+        });
+    });
+    filterBar.querySelectorAll('[data-est]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            ratioFilter.estado = btn.dataset.est;
+            loadModule('ratios');
+        });
+    });
+
+    // ── Alcance del filtro y semáforo ───────────────────────────────────
+    const catActiva = CATEGORIAS_RAZONES.find(c => c.id === ratioFilter.categoria);
+    const enCategoria = RATIO_DEFS.filter(def => !catActiva || categoriaDe(def.key).id === catActiva.id);
+    const visibles = enCategoria.filter(def => {
+        if (ratioFilter.estado === 'todas') return true;
+        return estadoRazon(def, ratios, 2025).key === ratioFilter.estado;
+    });
+
+    const semaforos = visibles.map(def => estadoRazon(def, ratios, 2025).key);
+    const nFav = semaforos.filter(s => s === 'favorable').length;
+    const nDesf = semaforos.filter(s => s === 'desfavorable').length;
+    const nIgual = semaforos.filter(s => s === 'igual').length;
+
+    const resumen = document.createElement('div');
+    resumen.className = 'filter-summary';
+    resumen.innerHTML = `
+        ${catActiva ? `<div class="filter-note"><strong>${catActiva.nombre}:</strong> ${catActiva.descripcion}</div>` : ''}
+        <div class="filter-summary-row">
+            <span class="summary-chip">Mostrando <strong>${visibles.length}</strong> de ${RATIO_DEFS.length} razones</span>
+            ${visibles.length ? `
+                <span class="summary-chip"><span class="status-dot status-favorable"></span>${nFav} favorable${nFav === 1 ? '' : 'es'}</span>
+                <span class="summary-chip"><span class="status-dot status-unfavorable"></span>${nDesf} desfavorable${nDesf === 1 ? '' : 'es'}</span>
+                ${nIgual ? `<span class="summary-chip"><span class="status-dot status-neutral"></span>${nIgual} igual${nIgual === 1 ? '' : 'es'} a referencia</span>` : ''}
+            ` : ''}
+        </div>
+    `;
+    div.appendChild(resumen);
+
+    // ── Tabla de razones ─────────────────────────────────────────────────
     const table = document.createElement('div');
     table.className = 'table-responsive';
-    let html = `<table><thead><tr><th>Razón</th><th>2024</th><th>Estado</th><th>2025</th><th>Estado</th><th>Industria</th><th>Favorable</th></tr></thead><tbody>`;
-    ratioDefs.forEach(def => {
-        const r24 = ratios[2024][def.key];
-        const r25 = ratios[2025][def.key];
-        const refVal = r24.ref;
-        const s24 = getStatus(r24.value, refVal, r24.favorable);
-        const s25 = getStatus(r25.value, refVal, r25.favorable);
-        html += `<tr>
-            <td>${def.name}</td>
-            <td>${def.fmt(r24.value)}</td>
-            <td><span class="status-dot ${s24.class}"></span>${s24.text}</td>
-            <td>${def.fmt(r25.value)}</td>
-            <td><span class="status-dot ${s25.class}"></span>${s25.text}</td>
-            <td>${def.fmt(refVal)}</td>
-            <td>${r24.favorable === 'mayor' ? 'Mayor' : 'Menor'}</td>
-        </tr>`;
-    });
-    html += `</tbody></table>`;
-    table.innerHTML = html;
+
+    if (visibles.length === 0) {
+        table.innerHTML = `<div class="empty-state">Ninguna razón cumple con los filtros seleccionados.</div>`;
+    } else {
+        let html = `<table><thead><tr><th>Razón</th><th>2024</th><th>Estado</th><th>2025</th><th>Estado</th><th>Industria</th><th>Favorable</th></tr></thead><tbody>`;
+        visibles.forEach(def => {
+            const r24 = ratios[2024][def.key];
+            const r25 = ratios[2025][def.key];
+            const refVal = r24.ref;
+            const s24 = estadoRazon(def, ratios, 2024);
+            const s25row = estadoRazon(def, ratios, 2025);
+            const cat = categoriaDe(def.key);
+            html += `<tr>
+                <td>
+                    <div class="ratio-name">${def.nombre}</div>
+                    <div class="ratio-cat"><span class="cat-dot cat-${cat.id}"></span>${cat.nombre}</div>
+                </td>
+                <td>${def.fmt(r24.value)}</td>
+                <td><span class="status-dot ${s24.class}"></span>${s24.text}</td>
+                <td>${def.fmt(r25.value)}</td>
+                <td><span class="status-dot ${s25row.class}"></span>${s25row.text}</td>
+                <td>${def.fmt(refVal)}</td>
+                <td>${r24.favorable === 'mayor' ? 'Mayor' : 'Menor'}</td>
+            </tr>`;
+        });
+        html += `</tbody></table>`;
+        table.innerHTML = html;
+    }
     div.appendChild(table);
 
     const dupontDiv = document.createElement('div');
     dupontDiv.className = 'module';
     dupontDiv.innerHTML = `<h3>Sistema Du Pont</h3>`;
     dupontDiv.innerHTML += `
+        <div class="filter-note">Descompone el ROE —perteneciente a la categoría de <strong>Rentabilidad</strong>— en margen neto, rotación de activos totales y apalancamiento, e identifica el aporte de cada factor a la variación del ROE.</div>
         <div class="table-responsive">
             <table>
                 <thead><tr><th>Factor</th><th>2024</th><th>2025</th></tr></thead>
                 <tbody>
                     <tr><td>Margen neto</td><td>${fmtPct(dupont[2024].m * 100)}</td><td>${fmtPct(dupont[2025].m * 100)}</td></tr>
-                    <tr><td>Rotación de activos totales</td><td>${dupont[2024].t.toFixed(4)}</td><td>${dupont[2025].t.toFixed(4)}</td></tr>
+                    <tr><td>Rotación de activos totales</td><td>${fmtFactor(dupont[2024].t)}</td><td>${fmtFactor(dupont[2025].t)}</td></tr>
                     <tr><td>Deudas / activos</td><td>${fmtPct(dupont[2024].d * 100)}</td><td>${fmtPct(dupont[2025].d * 100)}</td></tr>
-                    <tr><td>Multiplicador del capital</td><td>${dupont[2024].L.toFixed(4)}</td><td>${dupont[2025].L.toFixed(4)}</td></tr>
+                    <tr><td>Multiplicador del capital</td><td>${fmtFactor(dupont[2024].L)}</td><td>${fmtFactor(dupont[2025].L)}</td></tr>
                     <tr class="subtotal"><td>ROA</td><td>${fmtPct(dupont[2024].roa * 100)}</td><td>${fmtPct(dupont[2025].roa * 100)}</td></tr>
                     <tr class="total"><td>ROE</td><td>${fmtPct(dupont[2024].roe * 100)}</td><td>${fmtPct(dupont[2025].roe * 100)}</td></tr>
                 </tbody>
@@ -436,10 +749,10 @@ function renderRatios(container) {
             <table>
                 <thead><tr><th>Factor</th><th>Aporte (p.p.)</th></tr></thead>
                 <tbody>
-                    <tr><td>Margen</td><td>${dupont.aportes.margen.toFixed(2)}</td></tr>
-                    <tr><td>Rotación</td><td>${dupont.aportes.rotacion.toFixed(2)}</td></tr>
-                    <tr><td>Apalancamiento</td><td>${dupont.aportes.apalancamiento.toFixed(2)}</td></tr>
-                    <tr class="total"><td>Variación total</td><td>${dupont.aportes.total.toFixed(2)}</td></tr>
+                    <tr><td>Margen</td><td>${fmtPuntos(dupont.aportes.margen)}</td></tr>
+                    <tr><td>Rotación</td><td>${fmtPuntos(dupont.aportes.rotacion)}</td></tr>
+                    <tr><td>Apalancamiento</td><td>${fmtPuntos(dupont.aportes.apalancamiento)}</td></tr>
+                    <tr class="total"><td>Variación total</td><td>${fmtPuntos(dupont.aportes.total)}</td></tr>
                 </tbody>
             </table>
         </div>
@@ -455,11 +768,24 @@ function renderAnalysis(container) {
     const div = createModuleHeader('6. Análisis horizontal y vertical');
     container.appendChild(div);
 
+    /**
+     * Variación porcentual. Si la base es cero no hay porcentaje que
+     * calcular: se presenta «N/D» junto al cambio absoluto.
+     */
     function pctChange(curr, prev) {
-        if (!prev) return null;
+        if (!esNumero(prev) || prev === 0) return null;
+        if (!esNumero(curr)) return null;
         return ((curr - prev) / prev) * 100;
     }
 
+    /** Participación porcentual sobre una base; «N/D» si la base es cero. */
+    function pctSobre(valor, base) {
+        if (!esNumero(base) || base === 0) return null;
+        if (!esNumero(valor)) return null;
+        return (valor / base) * 100;
+    }
+
+    // ── Estado de resultados ─────────────────────────────────────────────
     const incomeRows = [
         { name: 'Ventas brutas', v24: inc24.ventasBrutas, v25: inc25.ventasBrutas },
         { name: 'Devoluciones y descuentos', v24: -inc24.devoluciones, v25: -inc25.devoluciones },
@@ -468,8 +794,17 @@ function renderAnalysis(container) {
         { name: 'Mano de obra directa', v24: inc24.manoObra, v25: inc25.manoObra },
         { name: 'Costos indirectos', v24: inc24.cif, v25: inc25.cif },
         { name: 'Costo de ventas', v24: inc24.costoVentas, v25: inc25.costoVentas, bold: true },
-        { name: 'Utilidad bruta', v24: inc24.utilidadBruta, v25: inc25.utilidadBruta, bold: true },
-        { name: 'Gastos de operación', v24: inc24.gastosOperativos, v25: inc25.gastosOperativos },
+        { name: 'Utilidad bruta', v24: inc24.utilidadBruta, v25: inc25.utilidadBruta, bold: true }
+    ];
+
+    // Detalle de gastos de operación por cuenta (los 12 renglones del caso).
+    inc24.detalleGastos.forEach(g24 => {
+        const g25 = inc25.detalleGastos.find(g => g.id === g24.id);
+        incomeRows.push({ name: g24.nombre, v24: g24.valor, v25: g25 ? g25.valor : 0, detalle: true });
+    });
+
+    incomeRows.push(
+        { name: 'Gastos de operación', v24: inc24.gastosOperativos, v25: inc25.gastosOperativos, bold: true },
         { name: 'UAII', v24: inc24.uaii, v25: inc25.uaii, bold: true },
         { name: 'Ingresos financieros', v24: inc24.ingresosFinancieros, v25: inc25.ingresosFinancieros },
         { name: 'Intereses', v24: -inc24.intereses, v25: -inc25.intereses },
@@ -477,21 +812,88 @@ function renderAnalysis(container) {
         { name: 'UAI', v24: inc24.uai, v25: inc25.uai, bold: true },
         { name: 'ISR', v24: -inc24.isr, v25: -inc25.isr },
         { name: 'Utilidad neta', v24: inc24.utilidadNeta, v25: inc25.utilidadNeta, bold: true }
-    ];
+    );
 
-    let html = `<div class="table-responsive"><table><thead><tr><th>Partida</th><th>2024</th><th>2025</th><th>Δ USD</th><th>Δ %</th><th>% VN 2024</th><th>% VN 2025</th></tr></thead><tbody>`;
+    let html = `<h3>Estado de resultados</h3>
+        <div class="table-responsive"><table><thead><tr><th>Partida</th><th>2024</th><th>2025</th><th>Δ USD</th><th>Δ %</th><th>% VN 2024</th><th>% VN 2025</th></tr></thead><tbody>`;
     incomeRows.forEach(r => {
         const delta = r.v25 - r.v24;
         const pct = pctChange(r.v25, r.v24);
-        const rowClass = r.bold ? 'subtotal' : '';
+        const rowClass = r.bold ? 'subtotal' : (r.detalle ? 'detalle' : '');
         html += `<tr class="${rowClass}">
-            <td>${r.name}</td>
+            <td>${esc(r.name)}</td>
             <td>${fmtMoney(r.v24)}</td>
             <td>${fmtMoney(r.v25)}</td>
             <td>${fmtMoney(delta)}</td>
-            <td>${pct !== null ? pct.toFixed(2) + '%' : 'N/D'}</td>
-            <td>${inc24.ventasNetas ? ((r.v24 / inc24.ventasNetas) * 100).toFixed(2) + '%' : 'N/D'}</td>
-            <td>${inc25.ventasNetas ? ((r.v25 / inc25.ventasNetas) * 100).toFixed(2) + '%' : 'N/D'}</td>
+            <td>${pct === null ? TEXTO_SIN_DATOS : fmtPct(pct)}</td>
+            <td>${fmtPct(pctSobre(r.v24, inc24.ventasNetas))}</td>
+            <td>${fmtPct(pctSobre(r.v25, inc25.ventasNetas))}</td>
+        </tr>`;
+    });
+    html += `</tbody></table></div>`;
+
+    // ── Balance general ──────────────────────────────────────────────────
+    // Las cuentas correctoras conservan el signo del estado (negativo).
+    const balanceRows = [
+        { seccion: 'Activos' },
+        { name: 'Caja y bancos', v24: bal24.caja, v25: bal25.caja },
+        { name: 'Valores negociables', v24: bal24.valoresNegociables, v25: bal25.valoresNegociables },
+        { name: 'Cuentas por cobrar comerciales', v24: bal24.cxcBrutas, v25: bal25.cxcBrutas },
+        { name: 'Estimación para cuentas incobrables', v24: -bal24.estimacionCxc, v25: -bal25.estimacionCxc },
+        { name: 'Cuentas por cobrar netas', v24: bal24.cxcNetas, v25: bal25.cxcNetas, bold: true },
+        { name: 'Inventario total', v24: bal24.inventarioTotal, v25: bal25.inventarioTotal },
+        { name: 'Gastos pagados por anticipado', v24: bal24.pagosAnticipados, v25: bal25.pagosAnticipados },
+        { name: 'Activos circulantes', v24: bal24.activoCirculante, v25: bal25.activoCirculante, bold: true },
+        { name: 'Terrenos', v24: bal24.terrenos, v25: bal25.terrenos },
+        { name: 'Edificios', v24: bal24.edificios, v25: bal25.edificios },
+        { name: 'Maquinaria y equipo', v24: bal24.maquinaria, v25: bal25.maquinaria },
+        { name: 'Equipo de transporte', v24: bal24.equipoTransporte, v25: bal25.equipoTransporte },
+        { name: 'Mobiliario y equipo de oficina', v24: bal24.mobiliario, v25: bal25.mobiliario },
+        { name: 'Activos fijos al costo', v24: bal24.activoFijoBruto, v25: bal25.activoFijoBruto, bold: true },
+        { name: 'Depreciación acumulada', v24: -bal24.depreciacionAcumulada, v25: -bal25.depreciacionAcumulada },
+        { name: 'Activos fijos netos', v24: bal24.activoFijoNeto, v25: bal25.activoFijoNeto, bold: true },
+        { name: 'Activos intangibles', v24: bal24.intangiblesBruto, v25: bal25.intangiblesBruto },
+        { name: 'Amortización acumulada de intangibles', v24: -bal24.amortAcumulada, v25: -bal25.amortAcumulada },
+        { name: 'Inversiones a largo plazo', v24: bal24.inversionesLargoPlazo, v25: bal25.inversionesLargoPlazo },
+        { name: 'Otros activos netos', v24: bal24.otrosActivosNetos, v25: bal25.otrosActivosNetos, bold: true },
+        { name: 'Total activos', v24: bal24.totalActivos, v25: bal25.totalActivos, total: true },
+        { seccion: 'Pasivos y capital' },
+        { name: 'Cuentas por pagar a proveedores', v24: bal24.proveedores, v25: bal25.proveedores },
+        { name: 'Documentos por pagar', v24: bal24.documentosPagar, v25: bal25.documentosPagar },
+        { name: 'Gastos acumulados por pagar', v24: bal24.gastosAcumulados, v25: bal25.gastosAcumulados },
+        { name: 'Impuesto sobre la renta por pagar', v24: bal24.isrPorPagar, v25: bal25.isrPorPagar },
+        { name: 'Porción corriente de la deuda a largo plazo', v24: bal24.porcionCorrienteDeuda, v25: bal25.porcionCorrienteDeuda },
+        { name: 'Dividendos por pagar', v24: bal24.dividendosPorPagar, v25: bal25.dividendosPorPagar },
+        { name: 'Pasivos circulantes', v24: bal24.pasivoCirculante, v25: bal25.pasivoCirculante, bold: true },
+        { name: 'Préstamo bancario a largo plazo', v24: bal24.prestamoLargo, v25: bal25.prestamoLargo },
+        { name: 'Bonos por pagar', v24: bal24.bonos, v25: bal25.bonos },
+        { name: 'Pasivos a largo plazo', v24: bal24.pasivoLargoPlazo, v25: bal25.pasivoLargoPlazo, bold: true },
+        { name: 'Total pasivos', v24: bal24.totalPasivos, v25: bal25.totalPasivos, bold: true },
+        { name: 'Capital común', v24: bal24.capitalComun, v25: bal25.capitalComun },
+        { name: 'Capital pagado en exceso del valor nominal', v24: bal24.capitalPagadoExceso, v25: bal25.capitalPagadoExceso },
+        { name: 'Utilidades retenidas al cierre', v24: bal24.retenidasCierre, v25: bal25.retenidasCierre },
+        { name: 'Capital contable', v24: bal24.capitalContable, v25: bal25.capitalContable, bold: true },
+        { name: 'Total pasivos y capital contable', v24: bal24.totalPasivosCapital, v25: bal25.totalPasivosCapital, total: true }
+    ];
+
+    html += `<h3>Balance general</h3>
+        <div class="table-responsive"><table><thead><tr><th>Partida</th><th>2024</th><th>2025</th><th>Δ USD</th><th>Δ %</th><th>% activo 2024</th><th>% activo 2025</th></tr></thead><tbody>`;
+    balanceRows.forEach(r => {
+        if (r.seccion) {
+            html += `<tr class="subtotal"><td colspan="7"><strong>${esc(r.seccion)}</strong></td></tr>`;
+            return;
+        }
+        const delta = r.v25 - r.v24;
+        const pct = pctChange(r.v25, r.v24);
+        const rowClass = r.total ? 'total' : (r.bold ? 'subtotal' : '');
+        html += `<tr class="${rowClass}">
+            <td>${esc(r.name)}</td>
+            <td>${fmtMoney(r.v24)}</td>
+            <td>${fmtMoney(r.v25)}</td>
+            <td>${fmtMoney(delta)}</td>
+            <td>${pct === null ? TEXTO_SIN_DATOS : fmtPct(pct)}</td>
+            <td>${fmtPct(pctSobre(r.v24, bal24.totalActivos))}</td>
+            <td>${fmtPct(pctSobre(r.v25, bal25.totalActivos))}</td>
         </tr>`;
     });
     html += `</tbody></table></div>`;
@@ -507,14 +909,14 @@ function renderAnalysis(container) {
     div.appendChild(chartsDiv);
 
     setTimeout(() => {
-        createBarChart('chart-horizontal', 
-            ['Ventas netas', 'Costo de ventas', 'UAII', 'Utilidad neta'], 
-            [pctChange(inc25.ventasNetas, inc24.ventasNetas), pctChange(inc25.costoVentas, inc24.costoVentas), pctChange(inc25.uaii, inc24.uaii), pctChange(inc25.utilidadNeta, inc24.utilidadNeta)], 
+        createBarChart('chart-horizontal',
+            ['Ventas netas', 'Costo de ventas', 'UAII', 'Utilidad neta'],
+            [pctChange(inc25.ventasNetas, inc24.ventasNetas), pctChange(inc25.costoVentas, inc24.costoVentas), pctChange(inc25.uaii, inc24.uaii), pctChange(inc25.utilidadNeta, inc24.utilidadNeta)],
             { title: 'Cambio de 2024 a 2025', yLabel: 'Variación (%)', minY: -60, maxY: 20, suffix: '%', valueDecimals: 2, yDecimals: 0 }
         );
         createBarChart('chart-vertical',
             ['Pasivo 2024', 'Pasivo 2025', 'Capital 2024', 'Capital 2025'],
-            [(bal24.totalPasivos / bal24.totalActivos) * 100, (bal25.totalPasivos / bal25.totalActivos) * 100, (bal24.capitalContable / bal24.totalActivos) * 100, (bal25.capitalContable / bal25.totalActivos) * 100],
+            [pctSobre(bal24.totalPasivos, bal24.totalActivos), pctSobre(bal25.totalPasivos, bal25.totalActivos), pctSobre(bal24.capitalContable, bal24.totalActivos), pctSobre(bal25.capitalContable, bal25.totalActivos)],
             { title: 'Estructura financiera', yLabel: '% del activo total', minY: 0, maxY: 60, suffix: '%', valueDecimals: 2 }
         );
     }, 0);
@@ -549,10 +951,10 @@ function renderIndicators(container) {
         <div class="table-responsive">
             <table><thead><tr><th>Medida</th><th>2024</th><th>2025</th></tr></thead>
             <tbody>
-                <tr><td>Valor en libros por acción</td><td>${fmtMoney(indicators.valoresAccion[2024].valorLibro)}</td><td>${fmtMoney(indicators.valoresAccion[2025].valorLibro)}</td></tr>
-                <tr><td>Utilidad por acción</td><td>${fmtMoney(indicators.valoresAccion[2024].upa)}</td><td>${fmtMoney(indicators.valoresAccion[2025].upa)}</td></tr>
-                <tr><td>Dividendo por acción</td><td>${fmtMoney(indicators.valoresAccion[2024].divPorAccion)}</td><td>${fmtMoney(indicators.valoresAccion[2025].divPorAccion)}</td></tr>
-                <tr><td>Relación P/U</td><td>${indicators.valoresAccion[2024].pu ? indicators.valoresAccion[2024].pu.toFixed(2) + '×' : 'N/D · falta precio de mercado'}</td><td>${indicators.valoresAccion[2025].pu ? indicators.valoresAccion[2025].pu.toFixed(2) + '×' : 'N/D · falta precio de mercado'}</td></tr>
+                <tr><td>Valor en libros por acción</td><td>${fmtImporteND(indicators.valoresAccion[2024].valorLibro, indicators.valoresAccion[2024].valorLibroMotivo)}</td><td>${fmtImporteND(indicators.valoresAccion[2025].valorLibro, indicators.valoresAccion[2025].valorLibroMotivo)}</td></tr>
+                <tr><td>Utilidad por acción</td><td>${fmtImporteND(indicators.valoresAccion[2024].upa, indicators.valoresAccion[2024].upaMotivo)}</td><td>${fmtImporteND(indicators.valoresAccion[2025].upa, indicators.valoresAccion[2025].upaMotivo)}</td></tr>
+                <tr><td>Dividendo por acción</td><td>${fmtImporteND(indicators.valoresAccion[2024].divPorAccion, indicators.valoresAccion[2024].divPorAccionMotivo)}</td><td>${fmtImporteND(indicators.valoresAccion[2025].divPorAccion, indicators.valoresAccion[2025].divPorAccionMotivo)}</td></tr>
+                <tr><td>Relación P/U</td><td>${indicators.valoresAccion[2024].pu !== null ? fmtRatio(indicators.valoresAccion[2024].pu) : fmtND(indicators.valoresAccion[2024].puMotivo)}</td><td>${indicators.valoresAccion[2025].pu !== null ? fmtRatio(indicators.valoresAccion[2025].pu) : fmtND(indicators.valoresAccion[2025].puMotivo)}</td></tr>
             </tbody></table>
         </div>
 
@@ -560,8 +962,8 @@ function renderIndicators(container) {
         <div class="table-responsive">
             <table><thead><tr><th>Producto</th><th>Unidades</th><th>Precio</th><th>Venta bruta</th></tr></thead>
             <tbody>
-                <tr><td>Garrafones</td><td>${fmtMoney(appData.params.productos.garrafones.unidades)}</td><td>${fmtMoney(appData.params.productos.garrafones.precio)}</td><td>${fmtMoney(indicators.ventasProducto.garrafones)}</td></tr>
-                <tr><td>Cubetas</td><td>${fmtMoney(appData.params.productos.cubetas.unidades)}</td><td>${fmtMoney(appData.params.productos.cubetas.precio)}</td><td>${fmtMoney(indicators.ventasProducto.cubetas)}</td></tr>
+                <tr><td>Garrafones</td><td>${fmtNumero(appData.params.productos.garrafones.unidades)}</td><td>${fmtMoney(appData.params.productos.garrafones.precio)}</td><td>${fmtMoney(indicators.ventasProducto.garrafones)}</td></tr>
+                <tr><td>Cubetas</td><td>${fmtNumero(appData.params.productos.cubetas.unidades)}</td><td>${fmtMoney(appData.params.productos.cubetas.precio)}</td><td>${fmtMoney(indicators.ventasProducto.cubetas)}</td></tr>
                 <tr class="total"><td>Total</td><td colspan="2"></td><td>${fmtMoney(indicators.ventasProducto.total)}</td></tr>
                 <tr class="${Math.abs(indicators.ventasProducto.diff) > 0.005 ? 'alert-danger' : 'alert-success'}"><td colspan="3">Diferencia con ventas brutas</td><td>${fmtMoney(indicators.ventasProducto.diff)}</td></tr>
             </tbody></table>
@@ -580,9 +982,9 @@ function renderIndicators(container) {
         <div class="table-responsive">
             <table><thead><tr><th>Concepto</th><th>Valor</th></tr></thead>
             <tbody>
-                <tr><td>PPC real</td><td>${fmtDays(indicators.costoCredito.ppcReal)}</td></tr>
-                <tr><td>Cartera a 45 días</td><td>${fmtMoney(indicators.costoCredito.carteraA45)}</td></tr>
-                <tr class="total"><td>Capital adicional inmovilizado</td><td>${fmtMoney(indicators.costoCredito.capitalInmovilizado)}</td></tr>
+                <tr><td>PPC real</td><td>${indicators.costoCredito.ppcReal !== null ? fmtDays(indicators.costoCredito.ppcReal) : fmtND(indicators.costoCredito.ppcRealMotivo)}</td></tr>
+                <tr><td>Cartera a 45 días</td><td>${fmtImporteND(indicators.costoCredito.carteraA45, 'días comerciales en cero')}</td></tr>
+                <tr class="total"><td>Capital adicional inmovilizado</td><td>${fmtImporteND(indicators.costoCredito.capitalInmovilizado, 'días comerciales en cero')}</td></tr>
             </tbody></table>
         </div>
     `;

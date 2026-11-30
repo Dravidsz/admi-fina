@@ -1,42 +1,35 @@
-function fmtMoney(value) {
-    if (value === null || value === undefined || isNaN(value)) return "—";
-    return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-}
+/* =========================================================================
+   engine.js — Motor de cálculo financiero.
+   =========================================================================
+   Reglas de trabajo:
+     · Todos los importes se manejan como números; el formato visual (coma de
+       millares, punto decimal, dos decimales) vive en format.js.
+     · Toda división pasa por divisionSegura(): un divisor en cero produce
+       «N/D · <motivo>» y nunca Infinity, NaN ni un semáforo engañoso.
+     · El ISR es el único registro monetario que se redondea al centavo;
+       el resto conserva la precisión completa y redondea sólo al mostrarse.
+   ========================================================================= */
 
-function fmtPct(value, decimals = 2) {
-    if (value === null || value === undefined || isNaN(value)) return "N/D";
-    return value.toFixed(decimals) + "%";
-}
+/* ── Acceso a las cuentas ─────────────────────────────────────────────── */
 
-function fmtRatio(value, decimals = 2) {
-    if (value === null || value === undefined || isNaN(value)) return "N/D";
-    return value.toFixed(decimals) + "×";
-}
-
-function fmtDays(value, decimals = 2) {
-    if (value === null || value === undefined || isNaN(value)) return "N/D";
-    return value.toFixed(decimals) + " días";
-}
-
+/**
+ * Importe de una cuenta en su lado natural para el año indicado.
+ * Coacciona a número para que un valor mal capturado (texto) no rompa las
+ * sumas de la balanza por concatenación.
+ */
 function getAccountValue(accounts, id, year) {
     const acc = accounts.find(a => a.id === id);
     if (!acc) return 0;
-    if (year === 2023) return acc.saldo_2023 || 0;
-    if (year === 2024) return acc.saldo_2024 || 0;
+    if (year === 2023) return aNumero(acc.saldo_2023, 0);
+    if (year === 2024) return aNumero(acc.saldo_2024, 0);
     if (year === 2025) {
-        if (acc.naturaleza === 'D') return acc.debe_2025 || 0;
-        return acc.haber_2025 || 0;
+        if (acc.naturaleza === 'D') return aNumero(acc.debe_2025, 0);
+        return aNumero(acc.haber_2025, 0);
     }
     return 0;
 }
 
-function setAccountValue(accounts, id, year, field, value) {
-    const acc = accounts.find(a => a.id === id);
-    if (!acc) return;
-    if (year === 2025) {
-        acc[field] = value;
-    }
-}
+/* ── Estado de resultados ─────────────────────────────────────────────── */
 
 function calcIncomeStatement(accounts, params, year) {
     let ventasBrutas, devoluciones, ventasNetas;
@@ -75,8 +68,13 @@ function calcIncomeStatement(accounts, params, year) {
     const utilidadBruta = ventasNetas - costoVentas;
     uaii = utilidadBruta - gastosOperativos;
     uai = uaii + ingresosFinancieros - intereses - perdidasExtra;
-    isr = Math.max(0, uai * params.isr);
+
+    // El impuesto se registra al centavo; la utilidad neta descuenta el ISR
+    // una sola vez, sobre la base ya redondeada.
+    isr = redondear(Math.max(0, uai * aNumero(params.isr, 0)), DECIMALES_MONEDA);
     utilidadNeta = uai - isr;
+
+    const upaCalc = divisionSegura(utilidadNeta, aNumero(params.acciones, 0), 'acciones comunes en cero');
 
     return {
         ventasBrutas,
@@ -100,9 +98,12 @@ function calcIncomeStatement(accounts, params, year) {
         uai,
         isr,
         utilidadNeta,
-        upa: params.acciones > 0 ? utilidadNeta / params.acciones : 0
+        upa: upaCalc.valor,
+        upaMotivo: upaCalc.motivo
     };
 }
+
+/* ── Balance general ──────────────────────────────────────────────────── */
 
 function calcBalance(accounts, params, year) {
     const income = calcIncomeStatement(accounts, params, year);
@@ -154,7 +155,6 @@ function calcBalance(accounts, params, year) {
         dividendosDeclarados = getAccountValue(accounts, 14, 2024);
         retenidasCierre = retenidasInicio + income.utilidadNeta - dividendosDeclarados;
     } else {
-        const income2024 = calcIncomeStatement(accounts, params, 2024);
         retenidasInicio = getAccountValue(accounts, 48, 2024);
         dividendosDeclarados = getAccountValue(accounts, 14, 2025);
         retenidasCierre = retenidasInicio + income.utilidadNeta - dividendosDeclarados;
@@ -177,6 +177,8 @@ function calcBalance(accounts, params, year) {
         incomeStatement: income
     };
 }
+
+/* ── Estado de flujo de efectivo (método indirecto) ───────────────────── */
 
 function calcCashFlow(accounts, params) {
     const income2024 = calcIncomeStatement(accounts, params, 2024);
@@ -210,14 +212,9 @@ function calcCashFlow(accounts, params) {
         };
     }
 
-    function invFlow(year, balPrev, balCurr) {
-        const fijoBrutoCurr = balCurr.activoFijoBruto;
-        const fijoBrutoPrev = balPrev.activoFijoBruto;
-        const compraFijos = fijoBrutoCurr - fijoBrutoPrev;
-
-        const intangBrutoCurr = balCurr.intangiblesBruto;
-        const intangBrutoPrev = balPrev.intangiblesBruto;
-        const compraIntangibles = intangBrutoCurr - intangBrutoPrev;
+    function invFlow(balPrev, balCurr) {
+        const compraFijos = balCurr.activoFijoBruto - balPrev.activoFijoBruto;
+        const compraIntangibles = balCurr.intangiblesBruto - balPrev.intangiblesBruto;
 
         const deltaValoresNeg = balPrev.valoresNegociables - balCurr.valoresNegociables;
         const deltaInvLargo = balPrev.inversionesLargoPlazo - balCurr.inversionesLargoPlazo;
@@ -250,6 +247,7 @@ function calcCashFlow(accounts, params) {
             deltaPorcion,
             deltaPrestamoLargo,
             deltaBonos,
+            dividendosDeclarados,
             dividendosPagados,
             financiamiento
         };
@@ -274,72 +272,131 @@ function calcCashFlow(accounts, params) {
         caja: getAccountValue(accounts, 5, 2023)
     };
 
-    const op2024 = opFlow(2024, income2024, base2023, balance2024);
-    const inv2024 = invFlow(2024, base2023, balance2024);
-    const fin2024 = finFlow(2024, accounts, base2023, balance2024);
-    const variacion2024 = op2024.operacion + inv2024.inversion + fin2024.financiamiento;
-    const cajaInicio2024 = base2023.caja;
-    const cajaFin2024 = balance2024.caja;
-    const flujoLibre2024 = op2024.operacion - inv2024.compraFijos - fin2024.dividendosPagados;
-
-    const op2025 = opFlow(2025, income2025, balance2024, balance2025);
-    const inv2025 = invFlow(2025, balance2024, balance2025);
-    const fin2025 = finFlow(2025, accounts, balance2024, balance2025);
-    const variacion2025 = op2025.operacion + inv2025.inversion + fin2025.financiamiento;
-    const cajaInicio2025 = balance2024.caja;
-    const cajaFin2025 = balance2025.caja;
-    const flujoLibre2025 = op2025.operacion - inv2025.compraFijos - fin2025.dividendosPagados;
+    function cerrarYear(op, inv, fin, cajaInicio, cajaFin) {
+        const variacion = op.operacion + inv.inversion + fin.financiamiento;
+        const flujoLibre = op.operacion - inv.compraFijos - fin.dividendosPagados;
+        // Conciliación real: caja inicial + variación neta debe igualar la
+        // caja final capturada en la balanza.
+        const cajaEsperada = cajaInicio + variacion;
+        return {
+            op, inv, fin,
+            variacion,
+            cajaInicio,
+            cajaFin,
+            flujoLibre,
+            conciliacionCaja: {
+                esperado: cajaEsperada,
+                capturado: cajaFin,
+                diferencia: Math.abs(cajaEsperada - cajaFin)
+            }
+        };
+    }
 
     return {
-        2024: { op: op2024, inv: inv2024, fin: fin2024, variacion: variacion2024, cajaInicio: cajaInicio2024, cajaFin: cajaFin2024, flujoLibre: flujoLibre2024 },
-        2025: { op: op2025, inv: inv2025, fin: fin2025, variacion: variacion2025, cajaInicio: cajaInicio2025, cajaFin: cajaFin2025, flujoLibre: flujoLibre2025 }
+        2024: cerrarYear(
+            opFlow(2024, income2024, base2023, balance2024),
+            invFlow(base2023, balance2024),
+            finFlow(2024, accounts, base2023, balance2024),
+            base2023.caja, balance2024.caja),
+        2025: cerrarYear(
+            opFlow(2025, income2025, balance2024, balance2025),
+            invFlow(balance2024, balance2025),
+            finFlow(2025, accounts, balance2024, balance2025),
+            balance2024.caja, balance2025.caja)
     };
 }
 
+/* ── Razones financieras ───────────────────────────────────────────────── */
+
+/**
+ * Calcula las 13 razones de un año.
+ * Cada razón expone { value, ref, favorable, motivo }. `value` es null cuando
+ * la razón no es calculable y `motivo` explica la causa.
+ */
 function calcRatios(accounts, params) {
     const income2024 = calcIncomeStatement(accounts, params, 2024);
     const income2025 = calcIncomeStatement(accounts, params, 2025);
     const balance2024 = calcBalance(accounts, params, 2024);
     const balance2025 = calcBalance(accounts, params, 2025);
     const ref = params.referencias;
+    const dias = aNumero(params.dias_comerciales, 0);
 
-    function yearRatios(inc, bal) {
-        const vnDiaria = inc.ventasNetas / params.dias_comerciales;
-        const ppc = vnDiaria > 0 ? bal.cxcNetas / vnDiaria : 0;
+    function razon(calc, refValor, favorable) {
+        return {
+            value: calc.valor,
+            ref: refValor,
+            favorable,
+            motivo: calc.motivo
+        };
+    }
+
+    function yearRatios(inc, bal, year) {
+        const ventasNetas = inc.ventasNetas;
+        const vnDiaria = divisionSegura(ventasNetas, dias, 'días comerciales en cero');
+        const ppc = divisionSegura(bal.cxcNetas, vnDiaria.valor, vnDiaria.motivo || 'ventas netas no positivas');
         const intereses = inc.intereses;
-        const arrendamientos = getAccountValue(accounts, 3, inc.ventasBrutas === income2024.ventasBrutas ? 2024 : 2025);
+        // El arrendamiento se toma del año evaluado: no puede inferirse del
+        // importe de ventas (dos años pueden tener la misma venta bruta).
+        const arrendamientos = getAccountValue(accounts, 3, year);
+        const cargosFijos = intereses + arrendamientos;
 
         return {
-            margenUtilidad: { value: inc.utilidadNeta / inc.ventasNetas, ref: ref.margen_utilidad, favorable: 'mayor' },
-            roa: { value: inc.utilidadNeta / bal.totalActivos, ref: ref.roa, favorable: 'mayor' },
-            roe: { value: inc.utilidadNeta / bal.capitalContable, ref: ref.roe, favorable: 'mayor' },
-            rotacionCxc: { value: inc.ventasNetas / bal.cxcNetas, ref: ref.rotacion_cxc, favorable: 'mayor' },
-            ppc: { value: ppc, ref: ref.ppc, favorable: 'menor' },
-            rotacionInventario: { value: inc.ventasNetas / bal.inventarioTotal, ref: ref.rotacion_inventario, favorable: 'mayor' },
-            rotacionActivosFijos: { value: inc.ventasNetas / bal.activoFijoNeto, ref: ref.rotacion_activos_fijos, favorable: 'mayor' },
-            rotacionActivosTotales: { value: inc.ventasNetas / bal.totalActivos, ref: ref.rotacion_activos_totales, favorable: 'mayor' },
-            razonCirculante: { value: bal.activoCirculante / bal.pasivoCirculante, ref: ref.razon_circulante, favorable: 'mayor' },
-            razonRapida: { value: (bal.activoCirculante - bal.inventarioTotal) / bal.pasivoCirculante, ref: ref.razon_rapida, favorable: 'mayor' },
-            deudasActivos: { value: bal.totalPasivos / bal.totalActivos, ref: ref.deudas_a_activos, favorable: 'menor' },
-            rotacionInteresGanado: { value: inc.uaii / intereses, ref: ref.rotacion_interes_ganado, favorable: 'mayor' },
-            coberturaCargosFijos: { value: (inc.uaii + arrendamientos) / (intereses + arrendamientos), ref: ref.cobertura_cargos_fijos, favorable: 'mayor' }
+            margenUtilidad: razon(divisionSegura(inc.utilidadNeta, ventasNetas, 'ventas netas en cero'),
+                ref.margen_utilidad, 'mayor'),
+            roa: razon(divisionSegura(inc.utilidadNeta, bal.totalActivos, 'total de activos en cero'),
+                ref.roa, 'mayor'),
+            roe: razon(divisionSegura(inc.utilidadNeta, bal.capitalContable, 'capital contable en cero'),
+                ref.roe, 'mayor'),
+            rotacionCxc: razon(divisionSegura(ventasNetas, bal.cxcNetas, 'cuentas por cobrar netas en cero'),
+                ref.rotacion_cxc, 'mayor'),
+            ppc: razon(ppc.valor !== null && ppc.valor < 0 ? { valor: null, motivo: 'ventas netas no positivas' } : ppc,
+                ref.ppc, 'menor'),
+            rotacionInventario: razon(divisionSegura(ventasNetas, bal.inventarioTotal, 'inventario total en cero'),
+                ref.rotacion_inventario, 'mayor'),
+            rotacionActivosFijos: razon(divisionSegura(ventasNetas, bal.activoFijoNeto, 'activos fijos netos en cero'),
+                ref.rotacion_activos_fijos, 'mayor'),
+            rotacionActivosTotales: razon(divisionSegura(ventasNetas, bal.totalActivos, 'total de activos en cero'),
+                ref.rotacion_activos_totales, 'mayor'),
+            razonCirculante: razon(divisionSegura(bal.activoCirculante, bal.pasivoCirculante, 'pasivo circulante en cero'),
+                ref.razon_circulante, 'mayor'),
+            razonRapida: razon(divisionSegura(bal.activoCirculante - bal.inventarioTotal, bal.pasivoCirculante, 'pasivo circulante en cero'),
+                ref.razon_rapida, 'mayor'),
+            deudasActivos: razon(divisionSegura(bal.totalPasivos, bal.totalActivos, 'total de activos en cero'),
+                ref.deudas_a_activos, 'menor'),
+            rotacionInteresGanado: razon(divisionSegura(inc.uaii, intereses, 'gastos por intereses en cero'),
+                ref.rotacion_interes_ganado, 'mayor'),
+            coberturaCargosFijos: razon(divisionSegura(inc.uaii + arrendamientos, cargosFijos, 'cargos fijos en cero'),
+                ref.cobertura_cargos_fijos, 'mayor')
         };
     }
 
     return {
-        2024: yearRatios(income2024, balance2024),
-        2025: yearRatios(income2025, balance2025)
+        2024: yearRatios(income2024, balance2024, 2024),
+        2025: yearRatios(income2025, balance2025, 2025)
     };
 }
 
-function getStatus(value, ref, favorable) {
-    if (value === null || value === undefined || isNaN(value) || ref === null || ref === undefined || isNaN(ref)) return { class: 'status-nodata', text: 'Sin datos' };
-    if (Math.abs(value - ref) < 1e-9) return { class: 'status-neutral', text: 'Igual a referencia' };
-    if (favorable === 'mayor') {
-        return value > ref ? { class: 'status-favorable', text: 'Favorable' } : { class: 'status-unfavorable', text: 'Desfavorable' };
+/**
+ * Semáforo de una razón contra su referencia de industria.
+ * Un valor no calculable queda en «Sin datos» con la causa; jamás se marca
+ * como favorable o desfavorable por un divisor en cero.
+ */
+function getStatus(value, ref, favorable, motivo) {
+    if (!esNumero(value) || !esNumero(ref)) {
+        return {
+            key: 'nodata',
+            class: 'status-nodata',
+            text: 'Sin datos' + (motivo ? ` · ${motivo}` : '')
+        };
     }
-    return value < ref ? { class: 'status-favorable', text: 'Favorable' } : { class: 'status-unfavorable', text: 'Desfavorable' };
+    if (Math.abs(value - ref) < 1e-9) return { key: 'igual', class: 'status-neutral', text: 'Igual a referencia' };
+    if (favorable === 'mayor') {
+        return value > ref ? { key: 'favorable', class: 'status-favorable', text: 'Favorable' } : { key: 'desfavorable', class: 'status-unfavorable', text: 'Desfavorable' };
+    }
+    return value < ref ? { key: 'favorable', class: 'status-favorable', text: 'Favorable' } : { key: 'desfavorable', class: 'status-unfavorable', text: 'Desfavorable' };
 }
+
+/* ── Sistema Du Pont ───────────────────────────────────────────────────── */
 
 function calcDuPont(accounts, params) {
     const income2024 = calcIncomeStatement(accounts, params, 2024);
@@ -347,32 +404,42 @@ function calcDuPont(accounts, params) {
     const balance2024 = calcBalance(accounts, params, 2024);
     const balance2025 = calcBalance(accounts, params, 2025);
 
-    const m24 = income2024.utilidadNeta / income2024.ventasNetas;
-    const t24 = income2024.ventasNetas / balance2024.totalActivos;
-    const d24 = balance2024.totalPasivos / balance2024.totalActivos;
-    const L24 = 1 / (1 - d24);
+    function factors(inc, bal) {
+        const m = divisionSegura(inc.utilidadNeta, inc.ventasNetas, 'ventas netas en cero');
+        const t = divisionSegura(inc.ventasNetas, bal.totalActivos, 'total de activos en cero');
+        const d = divisionSegura(bal.totalPasivos, bal.totalActivos, 'total de activos en cero');
+        // L = 1 / (1 - d) equivale a total de activos / capital contable.
+        const L = divisionSegura(bal.totalActivos, bal.capitalContable, 'capital contable en cero');
+        const roa = (m.valor !== null && t.valor !== null) ? m.valor * t.valor : null;
+        const roe = (roa !== null && L.valor !== null) ? roa * L.valor : null;
+        return { m: m.valor, t: t.valor, d: d.valor, L: L.valor, roa, roe, motivo: m.motivo || t.motivo || L.motivo };
+    }
 
-    const m25 = income2025.utilidadNeta / income2025.ventasNetas;
-    const t25 = income2025.ventasNetas / balance2025.totalActivos;
-    const d25 = balance2025.totalPasivos / balance2025.totalActivos;
-    const L25 = 1 / (1 - d25);
+    const f24 = factors(income2024, balance2024);
+    const f25 = factors(income2025, balance2025);
 
-    const roa24 = m24 * t24;
-    const roe24 = roa24 * L24;
-    const roa25 = m25 * t25;
-    const roe25 = roa25 * L25;
-
-    const aporteMargen = (m25 - m24) * t24 * L24;
-    const aporteRotacion = m25 * (t25 - t24) * L24;
-    const aporteApalancamiento = m25 * t25 * (L25 - L24);
-    const variacionTotal = roe25 - roe24;
+    // Reparto de la variación del ROE: margen → rotación → apalancamiento.
+    const aporteMargen = (f25.m !== null && f24.t !== null && f24.L !== null)
+        ? (f25.m - f24.m) * f24.t * f24.L : null;
+    const aporteRotacion = (f25.m !== null && f24.t !== null && f25.t !== null && f24.L !== null)
+        ? f25.m * (f25.t - f24.t) * f24.L : null;
+    const aporteApalancamiento = (f25.m !== null && f25.t !== null && f24.L !== null && f25.L !== null)
+        ? f25.m * f25.t * (f25.L - f24.L) : null;
+    const variacionTotal = (f25.roe !== null && f24.roe !== null) ? f25.roe - f24.roe : null;
 
     return {
-        2024: { m: m24, t: t24, d: d24, L: L24, roa: roa24, roe: roe24 },
-        2025: { m: m25, t: t25, d: d25, L: L25, roa: roa25, roe: roe25 },
-        aportes: { margen: aporteMargen, rotacion: aporteRotacion, apalancamiento: aporteApalancamiento, total: variacionTotal }
+        2024: f24,
+        2025: f25,
+        aportes: {
+            margen: aporteMargen,
+            rotacion: aporteRotacion,
+            apalancamiento: aporteApalancamiento,
+            total: variacionTotal
+        }
     };
 }
+
+/* ── Indicadores complementarios ───────────────────────────────────────── */
 
 function calcIndicators(accounts, params) {
     const income2024 = calcIncomeStatement(accounts, params, 2024);
@@ -381,32 +448,42 @@ function calcIndicators(accounts, params) {
     const balance2025 = calcBalance(accounts, params, 2025);
     const cashflow = calcCashFlow(accounts, params);
 
+    const acciones = aNumero(params.acciones, 0);
+    const dias = aNumero(params.dias_comerciales, 0);
+    const tasaIsr = aNumero(params.isr, 0);
+
     // a. Escudo fiscal
     const dep2025 = getAccountValue(accounts, 22, 2025);
     const amort2025 = getAccountValue(accounts, 21, 2025);
-    const escudoDep = dep2025 * params.isr;
-    const escudoAmort = amort2025 * params.isr;
+    const escudoDep = dep2025 * tasaIsr;
+    const escudoAmort = amort2025 * tasaIsr;
     const escudoTotal = escudoDep + escudoAmort;
 
     // b. Costo después de ISR
     const intereses2025 = income2025.intereses;
     const arrendamientos2025 = getAccountValue(accounts, 3, 2025);
-    const interesesAfter = intereses2025 * (1 - params.isr);
-    const arrendamientosAfter = arrendamientos2025 * (1 - params.isr);
+    const interesesAfter = intereses2025 * (1 - tasaIsr);
+    const arrendamientosAfter = arrendamientos2025 * (1 - tasaIsr);
 
     // c. Valor en libros, UPA, dividendo, P/U
-    const valorLibro2024 = balance2024.capitalContable / params.acciones;
-    const valorLibro2025 = balance2025.capitalContable / params.acciones;
-    const upa2024 = income2024.utilidadNeta / params.acciones;
-    const upa2025 = income2025.utilidadNeta / params.acciones;
-    const divPorAccion2024 = getAccountValue(accounts, 14, 2024) / params.acciones;
-    const divPorAccion2025 = getAccountValue(accounts, 14, 2025) / params.acciones;
-    const pu2024 = params.precio_mercado_2024 ? params.precio_mercado_2024 / upa2024 : null;
-    const pu2025 = params.precio_mercado_2025 ? params.precio_mercado_2025 / upa2025 : null;
+    const valorLibro2024 = divisionSegura(balance2024.capitalContable, acciones, 'acciones comunes en cero');
+    const valorLibro2025 = divisionSegura(balance2025.capitalContable, acciones, 'acciones comunes en cero');
+    const upa2024 = divisionSegura(income2024.utilidadNeta, acciones, 'acciones comunes en cero');
+    const upa2025 = divisionSegura(income2025.utilidadNeta, acciones, 'acciones comunes en cero');
+    const divPorAccion2024 = divisionSegura(getAccountValue(accounts, 14, 2024), acciones, 'acciones comunes en cero');
+    const divPorAccion2025 = divisionSegura(getAccountValue(accounts, 14, 2025), acciones, 'acciones comunes en cero');
+
+    // El precio de mercado es opcional: se omite cuando no hay dato.
+    const precio2024 = aNumero(params.precio_mercado_2024, null);
+    const precio2025 = aNumero(params.precio_mercado_2025, null);
+    const pu2024 = divisionSegura(precio2024, upa2024.valor, 'utilidad por acción en cero');
+    const pu2025 = divisionSegura(precio2025, upa2025.valor, 'utilidad por acción en cero');
+    const puDisponible2024 = esNumero(precio2024) && precio2024 > 0 && pu2024.valor !== null;
+    const puDisponible2025 = esNumero(precio2025) && precio2025 > 0 && pu2025.valor !== null;
 
     // d. Conciliación ventas por producto
-    const garrafonesTotal = params.productos.garrafones.unidades * params.productos.garrafones.precio;
-    const cubetasTotal = params.productos.cubetas.unidades * params.productos.cubetas.precio;
+    const garrafonesTotal = aNumero(params.productos.garrafones.unidades, 0) * aNumero(params.productos.garrafones.precio, 0);
+    const cubetasTotal = aNumero(params.productos.cubetas.unidades, 0) * aNumero(params.productos.cubetas.precio, 0);
     const ventaBrutaProductos = garrafonesTotal + cubetasTotal;
     const diffVentas = ventaBrutaProductos - income2025.ventasBrutas;
 
@@ -415,30 +492,56 @@ function calcIndicators(accounts, params) {
     const flujoOp2025 = cashflow[2025].op.operacion;
 
     // g. Costo política de crédito
-    const vnDiaria = income2025.ventasNetas / params.dias_comerciales;
-    const ppcReal = balance2025.cxcNetas / vnDiaria;
-    const carteraA45 = income2025.ventasNetas * params.referencias.ppc / params.dias_comerciales;
-    const capitalInmovilizado = balance2025.cxcNetas - carteraA45;
+    const vnDiaria = divisionSegura(income2025.ventasNetas, dias, 'días comerciales en cero');
+    const ppcReal = divisionSegura(balance2025.cxcNetas, vnDiaria.valor, vnDiaria.motivo || 'ventas netas no positivas');
+    const carteraA45Calc = divisionSegura(income2025.ventasNetas * aNumero(params.referencias.ppc, 0), dias, 'días comerciales en cero');
+    const carteraA45 = carteraA45Calc.valor;
+    const capitalInmovilizado = carteraA45 === null ? null : balance2025.cxcNetas - carteraA45;
 
     return {
         escudo: { dep: escudoDep, amort: escudoAmort, total: escudoTotal },
         costoAfterIsr: { intereses: interesesAfter, arrendamientos: arrendamientosAfter },
         valoresAccion: {
-            2024: { valorLibro: valorLibro2024, upa: upa2024, divPorAccion: divPorAccion2024, pu: pu2024 },
-            2025: { valorLibro: valorLibro2025, upa: upa2025, divPorAccion: divPorAccion2025, pu: pu2025 }
+            2024: {
+                valorLibro: valorLibro2024.valor, valorLibroMotivo: valorLibro2024.motivo,
+                upa: upa2024.valor, upaMotivo: upa2024.motivo,
+                divPorAccion: divPorAccion2024.valor, divPorAccionMotivo: divPorAccion2024.motivo,
+                pu: puDisponible2024 ? pu2024.valor : null,
+                puMotivo: puDisponible2024 ? null : (esNumero(precio2024) ? pu2024.motivo : 'falta precio de mercado')
+            },
+            2025: {
+                valorLibro: valorLibro2025.valor, valorLibroMotivo: valorLibro2025.motivo,
+                upa: upa2025.valor, upaMotivo: upa2025.motivo,
+                divPorAccion: divPorAccion2025.valor, divPorAccionMotivo: divPorAccion2025.motivo,
+                pu: puDisponible2025 ? pu2025.valor : null,
+                puMotivo: puDisponible2025 ? null : (esNumero(precio2025) ? pu2025.motivo : 'falta precio de mercado')
+            }
         },
         ventasProducto: { garrafones: garrafonesTotal, cubetas: cubetasTotal, total: ventaBrutaProductos, diff: diffVentas },
         utilidadVsFlujo: {
             2024: { utilidad: income2024.utilidadNeta, flujo: flujoOp2024, diferencia: flujoOp2024 - income2024.utilidadNeta },
             2025: { utilidad: income2025.utilidadNeta, flujo: flujoOp2025, diferencia: flujoOp2025 - income2025.utilidadNeta }
         },
-        costoCredito: { ppcReal, carteraA45, capitalInmovilizado }
+        costoCredito: { ppcReal: ppcReal.valor, ppcRealMotivo: ppcReal.motivo, carteraA45, capitalInmovilizado }
     };
 }
 
+/* ── Validación de integridad ─────────────────────────────────────────── */
+
+/**
+ * Conciliación de caja: el saldo inicial más la variación neta de los tres
+ * flujos debe producir exactamente el saldo final capturado en la balanza.
+ * Es el control que detecta una captura inconsistente (por ejemplo, una
+ * caja 2025 que no se corresponde con los flujos del mismo año).
+ */
+function conciliarCaja(cashflow, year) {
+    const cf = cashflow[year];
+    return cf.conciliacionCaja;
+}
+
 function validate(accounts, params) {
-    const debe2025 = accounts.reduce((sum, a) => sum + (a.debe_2025 || 0), 0);
-    const haber2025 = accounts.reduce((sum, a) => sum + (a.haber_2025 || 0), 0);
+    const debe2025 = accounts.reduce((sum, a) => sum + aNumero(a.debe_2025, 0), 0);
+    const haber2025 = accounts.reduce((sum, a) => sum + aNumero(a.haber_2025, 0), 0);
     const balanzaDiff = Math.abs(debe2025 - haber2025);
 
     const balance2025 = calcBalance(accounts, params, 2025);
@@ -451,20 +554,24 @@ function validate(accounts, params) {
     const ventasDiff = Math.abs(indicators.ventasProducto.diff);
 
     const cashflow = calcCashFlow(accounts, params);
-    const cajaDiff = Math.abs(cashflow[2025].cajaFin - balance2025.caja);
+    const caja2024 = conciliarCaja(cashflow, 2024);
+    const caja2025 = conciliarCaja(cashflow, 2025);
+    const cajaDiff = Math.max(caja2024.diferencia, caja2025.diferencia);
 
     const alerts = [];
     if (balanzaDiff > 0.005) alerts.push({ type: 'danger', message: `Balanza 2025 descuadrada: Debe ${fmtMoney(debe2025)} ≠ Haber ${fmtMoney(haber2025)}. Diferencia: ${fmtMoney(balanzaDiff)}` });
     if (balanceDiff > 0.005) alerts.push({ type: 'danger', message: `Balance 2025 descuadrado: Activos ≠ Pasivos + Capital. Diferencia: ${fmtMoney(balanceDiff)}` });
     if (isrDiff > 0.005) alerts.push({ type: 'warning', message: `ISR calculado (${fmtMoney(income2025.isr)}) difiere de cuenta 27 (${fmtMoney(getAccountValue(accounts, 27, 2025))}). Diferencia: ${fmtMoney(isrDiff)}` });
     if (ventasDiff > 0.005) alerts.push({ type: 'warning', message: `Ventas por producto (${fmtMoney(indicators.ventasProducto.total)}) difieren de ventas brutas (${fmtMoney(income2025.ventasBrutas)}). Diferencia: ${fmtMoney(ventasDiff)}` });
-    if (cajaDiff > 0.005) alerts.push({ type: 'danger', message: `Caja del flujo (${fmtMoney(cashflow[2025].cajaFin)}) no coincide con balance (${fmtMoney(balance2025.caja)}). Diferencia: ${fmtMoney(cajaDiff)}` });
+    if (caja2025.diferencia > 0.005) alerts.push({ type: 'danger', message: `Caja 2025 descuadrada: caja inicial ${fmtMoney(cashflow[2025].cajaInicio)} + variación ${fmtMoney(cashflow[2025].variacion)} = ${fmtMoney(caja2025.esperado)}, pero la balanza reporta ${fmtMoney(caja2025.capturado)}. Diferencia: ${fmtMoney(caja2025.diferencia)}` });
+    if (caja2024.diferencia > 0.005) alerts.push({ type: 'danger', message: `Caja 2024 descuadrada: caja inicial ${fmtMoney(cashflow[2024].cajaInicio)} + variación ${fmtMoney(cashflow[2024].variacion)} = ${fmtMoney(caja2024.esperado)}, pero la balanza reporta ${fmtMoney(caja2024.capturado)}. Diferencia: ${fmtMoney(caja2024.diferencia)}` });
 
     if (alerts.length === 0) alerts.push({ type: 'success', message: 'Todos los controles de validación coinciden con el caso base.' });
 
     return {
         debe2025, haber2025, balanzaDiff,
         balanceDiff, isrDiff, ventasDiff, cajaDiff,
+        caja2024, caja2025,
         alerts
     };
 }
