@@ -8,8 +8,19 @@ let ratioFilter = { categoria: 'todas', estado: 'todas' };
 // Consigna seleccionada en el módulo 8 (preguntas de análisis).
 let preguntaSeleccionada = 'todas';
 
+// Presentación del balance (módulo 3): una tabla comparativa con una columna
+// por año, o un balance independiente por cada año.
+let balanceVista = 'comparativo';
+
 // Avisos de la última captura (parámetros rechazados o importes inválidos).
 let captureWarnings = [];
+
+/**
+ * Último cambio aplicado en la captura y lista completa de cambios.
+ * El motor los usa para proponer la contrapartida que cierra el descuadre.
+ */
+let ultimaEdicion = null;
+let ultimosCambios = [];
 
 /**
  * Escapa texto antes de insertarlo en HTML.
@@ -166,8 +177,60 @@ function renderCapture(container) {
             <p><strong>Pasivos + capital:</strong> ${fmtMoney(calcBalance(appData.accounts, appData.params, 2025).totalPasivosCapital)}</p>
             <p><strong>Diferencia:</strong> ${fmtMoney(validation.balanceDiff)}</p>
         </div>
+        <div class="card">
+            <h3>Balance de los años anteriores</h3>
+            <p><strong>Balance 2024:</strong> diferencia ${fmtMoney(validation.balanceDiff2024)}</p>
+            <p><strong>Balance 2023:</strong> diferencia ${fmtMoney(validation.balanceDiff2023)}</p>
+            <p class="nota-formato">Un saldo mal capturado en 2023 o 2024 descuadra ese año y arrastra el flujo de efectivo del año siguiente.</p>
+        </div>
+        <div class="card">
+            <h3>Base 2023 (controles de carga del caso)</h3>
+            <p><strong>Activo circulante:</strong> ${fmtMoney(validation.base2023.activoCirculante)}</p>
+            <p><strong>Activos fijos netos:</strong> ${fmtMoney(validation.base2023.activoFijoNeto)}</p>
+            <p><strong>Total de activos:</strong> ${fmtMoney(validation.base2023.totalActivos)}</p>
+            <p><strong>Pasivos:</strong> ${fmtMoney(validation.base2023.totalPasivos)}</p>
+            <p><strong>Capital contable:</strong> ${fmtMoney(validation.base2023.capitalContable)}</p>
+            <p class="nota-formato">${validation.base2023.diferencias.length === 0
+                ? 'La base 2023 coincide con los controles de carga del parcial.'
+                : 'La base 2023 ya no coincide con los controles de carga del parcial.'}</p>
+        </div>
     `;
     div.appendChild(summary);
+
+    // ── Asistente de descuadre ──────────────────────────────────────────
+    // Dice qué cuenta tocar y por cuánto para que todo vuelva a cuadrar.
+    const asistente = sugerirContrapartidas(appData.accounts, appData.params, validation, ultimaEdicion);
+    if (asistente.sugerencias.length > 0) {
+        const box = document.createElement('div');
+        box.className = 'module asistente';
+        box.innerHTML = `
+            <h2>Asistente de descuadre</h2>
+            <p class="nota-formato">${asistente.edicion
+                ? `Último cambio aplicado: <strong>${esc(asistente.edicion.cuenta || 'cuenta ' + asistente.edicion.id)}</strong> en ${asistente.edicion.year} por ${fmtMoney(Math.abs(asistente.edicion.delta))}. Estos son los movimientos que cierran el descuadre:`
+                : 'No se registra un cambio concreto: se listan las diferencias pendientes y la cuenta que hay que revisar.'}</p>
+            ${asistente.sugerencias.map(s => `
+                <div class="card asistente-card asistente-card--${s.tipo}">
+                    <h3>${esc(s.titulo)}</h3>
+                    <p>${esc(s.causa)}</p>
+                    ${s.pasos.length ? `
+                    <div class="table-responsive"><table>
+                        <thead><tr><th>Cuenta</th><th>Lado</th><th>Importe</th><th>Qué hacer</th></tr></thead>
+                        <tbody>
+                            ${s.pasos.map(p => `
+                                <tr class="${p.estado === 'aplicado' ? 'paso-aplicado' : 'paso-pendiente'}">
+                                    <td>${p.id}. ${esc(p.cuenta)}</td>
+                                    <td>${p.lado}${p.year && p.year !== 2025 ? ` · ${p.year}` : ''}</td>
+                                    <td>${fmtMoney(p.delta)}</td>
+                                    <td>${p.estado === 'aplicado' ? '✓ Ya aplicado' : esc(p.accion)}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table></div>` : ''}
+                    ${s.alternativas && s.alternativas.length ? `
+                    <p class="nota-formato">Alternativas válidas: ${s.alternativas.map(a => `${esc(a.cuenta)} (${a.lado}) ${fmtMoney(a.delta)}`).join(' · ')}</p>` : ''}
+                </div>`).join('')}
+        `;
+        div.appendChild(box);
+    }
 
     const actions = document.createElement('div');
     actions.style.marginBottom = '1rem';
@@ -256,6 +319,8 @@ function renderCapture(container) {
     document.getElementById('reset-capture').addEventListener('click', () => {
         if (confirm('¿Restaurar el caso base? Se perderán los cambios.')) {
             appData = resetData();
+            ultimaEdicion = null;
+            ultimosCambios = [];
             loadModule('capture');
         }
     });
@@ -293,6 +358,17 @@ function leerParametro(id) {
 function saveCaptureData() {
     const errores = [];
     const avisos = [];
+    const cambios = [];
+
+    /**
+     * Valor efectivo de una cuenta tal como lo lee el motor: un campo
+     * vacío equivale a cero (el motor no distingue «sin dato» de cero).
+     */
+    function valorEfectivo(acc, year, side) {
+        if (year === 2023) return aNumero(acc.saldo_2023, 0);
+        if (year === 2024) return aNumero(acc.saldo_2024, 0);
+        return side === 'debe' ? aNumero(acc.debe_2025, 0) : aNumero(acc.haber_2025, 0);
+    }
 
     document.querySelectorAll('#accounts-body input').forEach(input => {
         const id = parseInt(input.dataset.id, 10);
@@ -309,15 +385,24 @@ function saveCaptureData() {
         }
         input.classList.remove('input-error');
 
+        const anterior = valorEfectivo(acc, year, side);
+        let nuevo;
+
         if (year === 2023 || year === 2024) {
             // Campo vacío = el caso no aporta saldo para ese año.
             // Un cero escrito explícitamente se conserva como cero.
             acc[year === 2023 ? 'saldo_2023' : 'saldo_2024'] = parsed.valor;
+            nuevo = parsed.valor === null ? 0 : parsed.valor;
         } else if (year === 2025) {
             // En 2025 ambos lados son magnitudes: vacío equivale a cero.
             const valor = parsed.valor === null ? 0 : parsed.valor;
             if (side === 'debe') acc.debe_2025 = valor;
             else acc.haber_2025 = valor;
+            nuevo = valor;
+        }
+
+        if (Math.abs(nuevo - anterior) > 0.005) {
+            cambios.push({ id, year, lado: side || 'saldo', delta: nuevo - anterior });
         }
     });
 
@@ -381,6 +466,8 @@ function saveCaptureData() {
     });
 
     captureWarnings = avisos;
+    ultimosCambios = cambios;
+    ultimaEdicion = cambios.length > 0 ? cambios[cambios.length - 1] : null;
     saveData(appData);
     return true;
 }
@@ -535,43 +622,122 @@ function renderIncomeStatement(container) {
     div.appendChild(table);
 }
 
+// Filas del balance general. Se declaran una sola vez para que las dos
+// presentaciones (comparativa y por años) no puedan divergir.
+// Cada partida es [tipo, texto, fn] y `fn` extrae el importe del balance.
+const BALANCE_FILAS = [
+    ['seccion', 'Activos'],
+    ['fila', 'Caja y bancos', b => b.caja],
+    ['fila', 'Valores negociables', b => b.valoresNegociables],
+    ['fila', 'Cuentas por cobrar netas', b => b.cxcNetas],
+    ['fila', 'Inventario total', b => b.inventarioTotal],
+    ['fila', 'Gastos pagados por anticipado', b => b.pagosAnticipados],
+    ['subtotal', 'Activos circulantes', b => b.activoCirculante],
+    ['fila', 'Activos fijos netos', b => b.activoFijoNeto],
+    ['fila', 'Otros activos netos', b => b.otrosActivosNetos],
+    ['total', 'Total activos', b => b.totalActivos],
+    ['seccion', 'Pasivos y capital'],
+    ['fila', 'Pasivos circulantes', b => b.pasivoCirculante],
+    ['fila', 'Pasivos a largo plazo', b => b.pasivoLargoPlazo],
+    ['subtotal', 'Total pasivos', b => b.totalPasivos],
+    ['fila', 'Capital contable', b => b.capitalContable],
+    ['total', 'Total pasivos y capital', b => b.totalPasivosCapital],
+    ['seccion', 'Conciliación utilidades retenidas'],
+    ['fila', 'Retenidas al inicio', b => b.retenidasInicio],
+    ['fila', 'Utilidad neta', b => b.incomeStatement.utilidadNeta],
+    ['fila', 'Dividendos declarados', b => b.dividendosDeclarados],
+    ['total', 'Retenidas al cierre', b => b.retenidasCierre]
+];
+
+// Fila del balance en la presentación comparativa: una columna por año.
+function filaBalanceComparativa(fila, bal24, bal25) {
+    const [tipo, texto, fn] = fila;
+    if (tipo === 'seccion') {
+        return `<tr class="subtotal"><td colspan="3"><strong>${texto}</strong></td></tr>`;
+    }
+    return `<tr class="${tipo}"><td>${texto}</td><td>${fmtMoney(fn(bal24))}</td><td>${fmtMoney(fn(bal25))}</td></tr>`;
+}
+
+// Fila del balance en la presentación por años: una sola columna de importe.
+function filaBalanceAnio(fila, bal) {
+    const [tipo, texto, fn] = fila;
+    if (tipo === 'seccion') {
+        return `<tr class="subtotal"><td colspan="2"><strong>${texto}</strong></td></tr>`;
+    }
+    return `<tr class="${tipo}"><td>${texto}</td><td>${fmtMoney(fn(bal))}</td></tr>`;
+}
+
 function renderBalance(container) {
     const bal24 = calcBalance(appData.accounts, appData.params, 2024);
     const bal25 = calcBalance(appData.accounts, appData.params, 2025);
-    const div = createModuleHeader('3. Balance general comparativo');
+    const comparativo = balanceVista === 'comparativo';
+
+    const div = createModuleHeader(comparativo
+        ? '3. Balance general comparativo'
+        : '3. Balance general por años');
     container.appendChild(div);
 
-    const table = document.createElement('div');
-    table.className = 'table-responsive';
-    table.innerHTML = `
-        <table>
-            <thead><tr><th>Partida</th><th>2024</th><th>2025</th></tr></thead>
-            <tbody>
-                <tr class="subtotal"><td colspan="3"><strong>Activos</strong></td></tr>
-                <tr><td>Caja y bancos</td><td>${fmtMoney(bal24.caja)}</td><td>${fmtMoney(bal25.caja)}</td></tr>
-                <tr><td>Valores negociables</td><td>${fmtMoney(bal24.valoresNegociables)}</td><td>${fmtMoney(bal25.valoresNegociables)}</td></tr>
-                <tr><td>Cuentas por cobrar netas</td><td>${fmtMoney(bal24.cxcNetas)}</td><td>${fmtMoney(bal25.cxcNetas)}</td></tr>
-                <tr><td>Inventario total</td><td>${fmtMoney(bal24.inventarioTotal)}</td><td>${fmtMoney(bal25.inventarioTotal)}</td></tr>
-                <tr><td>Gastos pagados por anticipado</td><td>${fmtMoney(bal24.pagosAnticipados)}</td><td>${fmtMoney(bal25.pagosAnticipados)}</td></tr>
-                <tr class="subtotal"><td>Activos circulantes</td><td>${fmtMoney(bal24.activoCirculante)}</td><td>${fmtMoney(bal25.activoCirculante)}</td></tr>
-                <tr><td>Activos fijos netos</td><td>${fmtMoney(bal24.activoFijoNeto)}</td><td>${fmtMoney(bal25.activoFijoNeto)}</td></tr>
-                <tr><td>Otros activos netos</td><td>${fmtMoney(bal24.otrosActivosNetos)}</td><td>${fmtMoney(bal25.otrosActivosNetos)}</td></tr>
-                <tr class="total"><td>Total activos</td><td>${fmtMoney(bal24.totalActivos)}</td><td>${fmtMoney(bal25.totalActivos)}</td></tr>
-                <tr class="subtotal"><td colspan="3"><strong>Pasivos y capital</strong></td></tr>
-                <tr><td>Pasivos circulantes</td><td>${fmtMoney(bal24.pasivoCirculante)}</td><td>${fmtMoney(bal25.pasivoCirculante)}</td></tr>
-                <tr><td>Pasivos a largo plazo</td><td>${fmtMoney(bal24.pasivoLargoPlazo)}</td><td>${fmtMoney(bal25.pasivoLargoPlazo)}</td></tr>
-                <tr class="subtotal"><td>Total pasivos</td><td>${fmtMoney(bal24.totalPasivos)}</td><td>${fmtMoney(bal25.totalPasivos)}</td></tr>
-                <tr><td>Capital contable</td><td>${fmtMoney(bal24.capitalContable)}</td><td>${fmtMoney(bal25.capitalContable)}</td></tr>
-                <tr class="total"><td>Total pasivos y capital</td><td>${fmtMoney(bal24.totalPasivosCapital)}</td><td>${fmtMoney(bal25.totalPasivosCapital)}</td></tr>
-                <tr class="subtotal"><td colspan="3"><strong>Conciliación utilidades retenidas</strong></td></tr>
-                <tr><td>Retenidas al inicio</td><td>${fmtMoney(bal24.retenidasInicio)}</td><td>${fmtMoney(bal25.retenidasInicio)}</td></tr>
-                <tr><td>Utilidad neta</td><td>${fmtMoney(bal24.incomeStatement.utilidadNeta)}</td><td>${fmtMoney(bal25.incomeStatement.utilidadNeta)}</td></tr>
-                <tr><td>Dividendos declarados</td><td>${fmtMoney(bal24.dividendosDeclarados)}</td><td>${fmtMoney(bal25.dividendosDeclarados)}</td></tr>
-                <tr class="total"><td>Retenidas al cierre</td><td>${fmtMoney(bal24.retenidasCierre)}</td><td>${fmtMoney(bal25.retenidasCierre)}</td></tr>
-            </tbody>
-        </table>
+    // ── Filtro de presentación ───────────────────────────────────────────
+    const filterBar = document.createElement('div');
+    filterBar.className = 'filter-bar';
+    filterBar.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Presentación</span>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill${comparativo ? ' active' : ''}" data-vista="comparativo">
+                    Comparativo<span class="pill-count">2024 · 2025</span>
+                </button>
+                <button type="button" class="filter-pill${!comparativo ? ' active' : ''}" data-vista="anios">
+                    Un balance por año<span class="pill-count">2</span>
+                </button>
+            </div>
+        </div>
     `;
-    div.appendChild(table);
+    div.appendChild(filterBar);
+
+    filterBar.querySelectorAll('[data-vista]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            balanceVista = btn.dataset.vista;
+            loadModule('balance');
+        });
+    });
+
+    if (comparativo) {
+        const table = document.createElement('div');
+        table.className = 'table-responsive';
+        table.innerHTML = `
+            <table>
+                <thead><tr><th>Partida</th><th>2024</th><th>2025</th></tr></thead>
+                <tbody>
+                    ${BALANCE_FILAS.map(fila => filaBalanceComparativa(fila, bal24, bal25)).join('')}
+                </tbody>
+            </table>
+        `;
+        div.appendChild(table);
+    } else {
+        const grid = document.createElement('div');
+        grid.className = 'balance-years';
+        grid.innerHTML = [
+            { year: 2024, bal: bal24 },
+            { year: 2025, bal: bal25 }
+        ].map(({ year, bal }) => `
+            <section class="balance-year">
+                <header class="balance-year__head">
+                    <span>Balance general</span>
+                    <span class="balance-year__tag">${year}</span>
+                </header>
+                <div class="table-responsive table-responsive--flush">
+                    <table>
+                        <thead><tr><th>Partida</th><th>Importe</th></tr></thead>
+                        <tbody>
+                            ${BALANCE_FILAS.map(fila => filaBalanceAnio(fila, bal)).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        `).join('');
+        div.appendChild(grid);
+    }
 }
 
 function renderCashFlow(container) {
@@ -593,12 +759,12 @@ function renderCashFlow(container) {
                         <tr><td>Utilidad neta</td><td>${fmtMoney(ycf.op.utilidadNeta)}</td></tr>
                         <tr><td>Depreciación</td><td>${fmtMoney(ycf.op.depreciacion)}</td></tr>
                         <tr><td>Amortización de intangibles</td><td>${fmtMoney(ycf.op.amortizacion)}</td></tr>
-                        <tr><td>Variación cuentas por cobrar netas</td><td>${fmtMoney(ycf.op.deltaCartera)}</td></tr>
-                        <tr><td>Variación de inventarios</td><td>${fmtMoney(ycf.op.deltaInventario)}</td></tr>
-                        <tr><td>Variación de pagos anticipados</td><td>${fmtMoney(ycf.op.deltaAnticipados)}</td></tr>
-                        <tr><td>Variación de proveedores</td><td>${fmtMoney(ycf.op.deltaProveedores)}</td></tr>
-                        <tr><td>Variación gastos acumulados</td><td>${fmtMoney(ycf.op.deltaGastosAcum)}</td></tr>
-                        <tr><td>Variación ISR por pagar</td><td>${fmtMoney(ycf.op.deltaIsrPorPagar)}</td></tr>
+                        <tr><td>Variación cuentas por cobrar netas</td><td>${fmtMoney(ycf.op.efectoCartera)}</td></tr>
+                        <tr><td>Variación de inventarios</td><td>${fmtMoney(ycf.op.efectoInventario)}</td></tr>
+                        <tr><td>Variación de pagos anticipados</td><td>${fmtMoney(ycf.op.efectoAnticipados)}</td></tr>
+                        <tr><td>Variación de proveedores</td><td>${fmtMoney(ycf.op.efectoProveedores)}</td></tr>
+                        <tr><td>Variación gastos acumulados</td><td>${fmtMoney(ycf.op.efectoGastosAcum)}</td></tr>
+                        <tr><td>Variación ISR por pagar</td><td>${fmtMoney(ycf.op.efectoIsrPorPagar)}</td></tr>
                         <tr class="total"><td>Flujo neto de operación</td><td>${fmtMoney(ycf.op.operacion)}</td></tr>
                         <tr class="subtotal"><td colspan="2"><strong>Actividades de inversión</strong></td></tr>
                         <tr><td>Compra de activos fijos</td><td>${fmtMoney(ycf.inv.compraFijos)}</td></tr>
@@ -814,7 +980,7 @@ function renderAnalysis(container) {
         { name: 'Intereses', v24: -inc24.intereses, v25: -inc25.intereses },
         { name: 'Pérdidas extraordinarias', v24: -inc24.perdidasExtra, v25: -inc25.perdidasExtra },
         { name: 'UAI', v24: inc24.uai, v25: inc25.uai, bold: true },
-        { name: 'ISR', v24: -inc24.isr, v25: -inc25.isr },
+        { name: 'ISR del periodo', v24: inc24.isr, v25: inc25.isr },
         { name: 'Utilidad neta', v24: inc24.utilidadNeta, v25: inc25.utilidadNeta, bold: true }
     );
 
@@ -898,6 +1064,35 @@ function renderAnalysis(container) {
             <td>${pct === null ? TEXTO_SIN_DATOS : fmtPct(pct)}</td>
             <td>${fmtPct(pctSobre(r.v24, bal24.totalActivos))}</td>
             <td>${fmtPct(pctSobre(r.v25, bal25.totalActivos))}</td>
+        </tr>`;
+    });
+    html += `</tbody></table></div>`;
+
+    // ── Análisis horizontal y vertical por cuenta ─────────────────────────
+    // Cada una de las 50 cuentas con su cambio absoluto y porcentual y su
+    // participación vertical: sobre las ventas netas para las cuentas de
+    // resultado y sobre el total de activos para las de balance.
+    const hv = calcHorizontalVertical(appData.accounts, appData.params);
+    html += `<h3>Análisis por cuenta (las 50 de la balanza)</h3>
+        <p class="nota-formato">El signo conserva el del estado: las cuentas correctoras y las deducciones del resultado van en negativo.
+        La participación vertical se mide sobre las <strong>ventas netas</strong> del año en las cuentas de resultado y sobre el
+        <strong>total de activos</strong> en las cuentas de balance.</p>
+        <div class="table-responsive"><table><thead><tr>
+            <th>ID</th><th>Cuenta</th><th>Tipo</th><th>2024</th><th>2025</th><th>Δ USD</th><th>Δ %</th>
+            <th>% vert. 2024</th><th>% vert. 2025</th><th>Base vertical</th>
+        </tr></thead><tbody>`;
+    hv.filas.forEach(f => {
+        html += `<tr>
+            <td>${f.id}</td>
+            <td>${esc(f.cuenta)}</td>
+            <td>${f.tipo === 'resultado' ? 'Resultado' : 'Balance'}</td>
+            <td>${fmtMoney(f.v24)}</td>
+            <td>${fmtMoney(f.v25)}</td>
+            <td>${fmtMoney(f.delta)}</td>
+            <td>${f.pctCambio === null ? TEXTO_SIN_DATOS : fmtPct(f.pctCambio)}</td>
+            <td>${fmtPct(f.pctVertical24)}</td>
+            <td>${fmtPct(f.pctVertical25)}</td>
+            <td>${esc(f.baseVertical)}</td>
         </tr>`;
     });
     html += `</tbody></table></div>`;
@@ -1059,8 +1254,11 @@ function renderQuestions(container) {
 
 function renderIndicators(container) {
     const indicators = calcIndicators(appData.accounts, appData.params);
+    const dupont = calcDuPont(appData.accounts, appData.params);
     const div = createModuleHeader('7. Indicadores complementarios');
     container.appendChild(div);
+
+    const escenario = indicators.escudo.escenario;
 
     div.innerHTML += `
         <h3>a. Escudo fiscal</h3>
@@ -1073,12 +1271,29 @@ function renderIndicators(container) {
             </tbody></table>
         </div>
 
+        <h4>Escenario 2025: con los gastos registrados y sin depreciación ni amortización</h4>
+        <div class="table-responsive">
+            <table><thead><tr><th>Concepto</th><th>Con los gastos registrados</th><th>Sin depreciación ni amortización</th></tr></thead>
+            <tbody>
+                <tr><td>Utilidad antes de impuestos</td><td>${fmtMoney(escenario.conGastos.uai)}</td><td>${fmtMoney(escenario.sinGastos.uai)}</td></tr>
+                <tr><td>ISR</td><td>${fmtMoney(escenario.conGastos.isr)}</td><td>${fmtMoney(escenario.sinGastos.isr)}</td></tr>
+                <tr class="subtotal"><td>Utilidad neta</td><td>${fmtMoney(escenario.conGastos.utilidadNeta)}</td><td>${fmtMoney(escenario.sinGastos.utilidadNeta)}</td></tr>
+                <tr><td>Depreciación y amortización que se suman en el flujo</td><td>${fmtMoney(escenario.conGastos.depAmort)}</td><td>${fmtMoney(escenario.sinGastos.depAmort)}</td></tr>
+                <tr><td>Ajuste neto por capital de trabajo</td><td>${fmtMoney(escenario.conGastos.ajusteCapitalTrabajo)}</td><td>${fmtMoney(escenario.sinGastos.ajusteCapitalTrabajo)}</td></tr>
+                <tr class="total"><td>Flujo neto de operación</td><td>${fmtMoney(escenario.conGastos.flujo)}</td><td>${fmtMoney(escenario.sinGastos.flujo)}</td></tr>
+            </tbody></table>
+        </div>
+        <p class="nota-formato">El escenario mantiene iguales las variaciones del capital de trabajo, incluida la del ISR por pagar.
+        Sin esos gastos la empresa mostraría ${fmtMoney(escenario.sinGastos.utilidadNeta - escenario.conGastos.utilidadNeta)} más de utilidad
+        y pagaría ${fmtMoney(escenario.sinGastos.isr - escenario.conGastos.isr)} más de impuestos.</p>
+
         <h3>b. Costo de intereses y arrendamientos después de ISR</h3>
         <div class="table-responsive">
             <table><thead><tr><th>Gasto</th><th>Antes de ISR</th><th>Después de ISR</th></tr></thead>
             <tbody>
                 <tr><td>Intereses</td><td>${fmtMoney(calcIncomeStatement(appData.accounts, appData.params, 2025).intereses)}</td><td>${fmtMoney(indicators.costoAfterIsr.intereses)}</td></tr>
                 <tr><td>Arrendamientos</td><td>${fmtMoney(getAccountValue(appData.accounts, 3, 2025))}</td><td>${fmtMoney(indicators.costoAfterIsr.arrendamientos)}</td></tr>
+                <tr class="total"><td>Total</td><td>${fmtMoney(calcIncomeStatement(appData.accounts, appData.params, 2025).intereses + getAccountValue(appData.accounts, 3, 2025))}</td><td>${fmtMoney(indicators.costoAfterIsr.intereses + indicators.costoAfterIsr.arrendamientos)}</td></tr>
             </tbody></table>
         </div>
 
@@ -1095,12 +1310,12 @@ function renderIndicators(container) {
 
         <h3>d. Conciliación de ventas por producto</h3>
         <div class="table-responsive">
-            <table><thead><tr><th>Producto</th><th>Unidades</th><th>Precio</th><th>Venta bruta</th></tr></thead>
+            <table><thead><tr><th>Producto</th><th>Unidades</th><th>Precio</th><th>Venta bruta</th><th>Participación</th></tr></thead>
             <tbody>
-                <tr><td>Garrafones</td><td>${fmtNumero(appData.params.productos.garrafones.unidades)}</td><td>${fmtMoney(appData.params.productos.garrafones.precio)}</td><td>${fmtMoney(indicators.ventasProducto.garrafones)}</td></tr>
-                <tr><td>Cubetas</td><td>${fmtNumero(appData.params.productos.cubetas.unidades)}</td><td>${fmtMoney(appData.params.productos.cubetas.precio)}</td><td>${fmtMoney(indicators.ventasProducto.cubetas)}</td></tr>
-                <tr class="total"><td>Total</td><td colspan="2"></td><td>${fmtMoney(indicators.ventasProducto.total)}</td></tr>
-                <tr class="${Math.abs(indicators.ventasProducto.diff) > 0.005 ? 'alert-danger' : 'alert-success'}"><td colspan="3">Diferencia con ventas brutas</td><td>${fmtMoney(indicators.ventasProducto.diff)}</td></tr>
+                <tr><td>Garrafones</td><td>${fmtNumero(appData.params.productos.garrafones.unidades)}</td><td>${fmtMoney(appData.params.productos.garrafones.precio)}</td><td>${fmtMoney(indicators.ventasProducto.garrafones)}</td><td>${fmtPct(indicators.ventasProducto.participacion.garrafones)}</td></tr>
+                <tr><td>Cubetas</td><td>${fmtNumero(appData.params.productos.cubetas.unidades)}</td><td>${fmtMoney(appData.params.productos.cubetas.precio)}</td><td>${fmtMoney(indicators.ventasProducto.cubetas)}</td><td>${fmtPct(indicators.ventasProducto.participacion.cubetas)}</td></tr>
+                <tr class="total"><td>Total</td><td colspan="2"></td><td>${fmtMoney(indicators.ventasProducto.total)}</td><td>100.00%</td></tr>
+                <tr class="${Math.abs(indicators.ventasProducto.diff) > 0.005 ? 'alert-danger' : 'alert-success'}"><td colspan="3">Diferencia con ventas brutas</td><td>${fmtMoney(indicators.ventasProducto.diff)}</td><td></td></tr>
             </tbody></table>
         </div>
 
@@ -1110,6 +1325,36 @@ function renderIndicators(container) {
             <tbody>
                 <tr><td>2024</td><td>${fmtMoney(indicators.utilidadVsFlujo[2024].utilidad)}</td><td>${fmtMoney(indicators.utilidadVsFlujo[2024].flujo)}</td><td>${fmtMoney(indicators.utilidadVsFlujo[2024].diferencia)}</td></tr>
                 <tr><td>2025</td><td>${fmtMoney(indicators.utilidadVsFlujo[2025].utilidad)}</td><td>${fmtMoney(indicators.utilidadVsFlujo[2025].flujo)}</td><td>${fmtMoney(indicators.utilidadVsFlujo[2025].diferencia)}</td></tr>
+            </tbody></table>
+        </div>
+        <h4>Tres mayores ajustes de capital de trabajo, por valor absoluto</h4>
+        <div class="table-responsive">
+            <table><thead><tr><th>Año</th><th>Ajuste</th><th>Efecto sobre el efectivo</th></tr></thead>
+            <tbody>
+                ${[2024, 2025].map(y => indicators.utilidadVsFlujo[y].ajustes.slice(0, 3).map((a, i) => `
+                    <tr${i === 0 ? '' : ''}><td>${i === 0 ? y : ''}</td><td>${esc(a.nombre)}</td><td>${fmtMoney(a.valor)}</td></tr>`).join('')).join('')}
+            </tbody></table>
+        </div>
+
+        <h3>f. Du Pont descompuesto</h3>
+        <div class="table-responsive">
+            <table><thead><tr><th>Factor</th><th>2024</th><th>2025</th></tr></thead>
+            <tbody>
+                <tr><td>Margen neto, m</td><td>${fmtPct(dupont[2024].m * 100)}</td><td>${fmtPct(dupont[2025].m * 100)}</td></tr>
+                <tr><td>Rotación de activos totales, t</td><td>${fmtFactor(dupont[2024].t)}</td><td>${fmtFactor(dupont[2025].t)}</td></tr>
+                <tr><td>Deudas / activos, d</td><td>${fmtPct(dupont[2024].d * 100)}</td><td>${fmtPct(dupont[2025].d * 100)}</td></tr>
+                <tr><td>Multiplicador del capital, L</td><td>${fmtFactor(dupont[2024].L)}</td><td>${fmtFactor(dupont[2025].L)}</td></tr>
+                <tr class="subtotal"><td>ROA</td><td>${fmtPct(dupont[2024].roa * 100)}</td><td>${fmtPct(dupont[2025].roa * 100)}</td></tr>
+                <tr class="total"><td>ROE</td><td>${fmtPct(dupont[2024].roe * 100)}</td><td>${fmtPct(dupont[2025].roe * 100)}</td></tr>
+            </tbody></table>
+        </div>
+        <div class="table-responsive">
+            <table><thead><tr><th>Cambio atribuido a</th><th>Aporte al ROE</th></tr></thead>
+            <tbody>
+                <tr><td>Margen</td><td>${fmtPuntos(dupont.aportes.margen)} p.p.</td></tr>
+                <tr><td>Rotación de activos</td><td>${fmtPuntos(dupont.aportes.rotacion)} p.p.</td></tr>
+                <tr><td>Apalancamiento</td><td>${fmtPuntos(dupont.aportes.apalancamiento)} p.p.</td></tr>
+                <tr class="total"><td>Variación total del ROE</td><td>${fmtPuntos(dupont.aportes.total)} p.p.</td></tr>
             </tbody></table>
         </div>
 

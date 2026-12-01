@@ -1,0 +1,220 @@
+/* ============================================================================
+   BLUE CLOUD · Tokens de diseño extraídos de imagen de referencia
+   ----------------------------------------------------------------------------
+   Origen   : captura raster 1073 × 777 px (analizada píxel a píxel)
+   Método   : muestreo de color por moda + perfiles de tinta para medir
+              altura de caja, altura de x, radio de esquina, ritmo vertical
+   Escala   : 1 px de la captura = 1 px del sistema (reproducción 1:1)
+
+   Nada de este archivo contiene marca, producto ni nombres: sólo el sistema
+   visual (color, tipografía, espaciado, radios, sombras, movimiento).
+   ========================================================================== */
+
+:root {
+  /* ---------------------------------------------------------------------
+     1 · PRIMITIVOS DE COLOR
+     --------------------------------------------------------------------- */
+
+  /* Azul de marca — la única familia cromática del sistema */
+  --blue-950: #14356a;
+  --blue-900: #1a4b91;
+  --blue-800: #1f56ac;   /* texto azul: títulos, enlaces, nombres de carpeta */
+  --blue-700: #2564c7;
+  --blue-600: #2862c7;   /* azul de superficie: lateral, tarjeta activa, fondo */
+  --blue-500: #2f6bd0;
+  --blue-400: #6d9de8;
+  --blue-300: #93c2fd;   /* relleno de barra de progreso sobre azul */
+  --blue-200: #c9dff8;   /* texto blanco atenuado sobre azul */
+  --blue-100: #e3ecfc;   /* superficie seleccionada (fila de tabla) */
+  --blue-050: #eef3fd;
+
+  /* Neutros — la escala de grises es fría, nunca beige */
+  --neutral-900: #2e2e2e;
+  --neutral-800: #3d3d3d;   /* etiquetas de sección */
+  --neutral-700: #55565a;
+  --neutral-600: #6b6e75;
+  --neutral-500: #9aa0a6;   /* iconos inertes */
+  --neutral-400: #a0a3ab;   /* cabeceras de columna */
+  --neutral-300: #c9cdd3;
+  --neutral-200: #e4e7ec;
+  --neutral-150: #eceef3;
+  --neutral-100: #f1f2f6;   /* separadores horizontales */
+  --neutral-050: #f1f2f8;   /* superficie hundida: búsqueda, tarjetas claras */
+  --white: #ffffff;
+
+  /* Texto sobre azul (lateral / tarjeta activa) */
+  --on-brand-solid: #ffffff;
+  --on-brand-soft: #c9dff8;
+  --on-brand-muted: #a9c6ee;
+
+  /* Iconos de tipo de documento */
+  --doc-word: #4f89f6;
+  --doc-sheet: #238d51;
+  --doc-pdf: #e24b43;
+  --doc-image: #f29849;
+
+  /* ---------------------------------------------------------------------
+     2 · COLORES SEMÁNTICOS
+     --------------------------------------------------------------------- */
+
+  /* Fondos */
+  --bg-canvas: var(--blue-600);
+  --bg-canvas-stripes:
+    repeating-linear-gradient(
+      -58deg,
+      rgb(255 255 255 / 0.028) 0 1.5px,
+      rgb(255 255 255 / 0) 1.5px 9px
+    );
+  --bg-canvas-tint:
+    linear-gradient(135deg, #2a64c8 0%, #2862c7 45%, #235fc3 100%);
+
+  --surface: var(--white);          /* shell, cabecera, tarjetas */
+  --surface-sunken: var(--neutral-050);
+  --surface-brand: var(--blue-600);
+  --surface-selected: var(--blue-100);
+  --surface-raised: var(--white);
+
+  /* Bordes */
+  --border-subtle: var(--neutral-100);
+  --border-muted: var(--neutral-150);
+  --border-control: var(--neutral-050);
+
+  /* Texto */
+  --text-strong: var(--neutral-800);
+  --text-body: #393939;
+  --text-muted: #a0a4b1;
+  --text-subtle: var(--neutral-400);
+  --text-placeholder: #a7afb8;
+  --text-brand: var(--blue-800);
+  --text-brand-hover: var(--blue-900);
+  --text-on-brand: var(--on-brand-solid);
+  --text-on-brand-soft: var(--on-brand-soft);
+  --text-on-brand-muted: var(--on-brand-muted);
+  --text-icon: var(--neutral-500);
+
+  /* ---------------------------------------------------------------------
+     3 · TIPOGRAFÍA
+     ---------------------------------------------------------------------
+     Familia: sans geométrica-humanista. Rasgos medidos en la referencia:
+     'a' de doble piso, 'g' de un solo trazo, 'y' de cola recta,
+     'e' con travesaño horizontal, 'R' con pata recta, 't' con corte
+     inclinado. Es la familia Google Sans / Product Sans.
+     Sustitutos libres equivalentes: Figtree (primera opción), Nunito Sans,
+     Manrope. Degradación: system-ui.
+     --------------------------------------------------------------------- */
+  --font-sans:
+    "Google Sans",
+    "Product Sans",
+    "Figtree",
+    "Nunito Sans",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Escala — cada tamaño se derivó de la altura de tinta medida:
+     altura de caja ÷ 0.71 em  y  altura de x ÷ 0.53 em                  */
+  --text-3xs: 8px;    /* micro-etiqueta dentro de tarjeta (caps)      */
+  --text-2xs: 9px;    /* cabecera de columna (caps)                   */
+  --text-xs: 11px;   /* metadato del lateral                          */
+  --text-sm: 13px;   /* cuerpo, navegación, nombres de archivo        */
+  --text-md: 15px;   /* etiquetas de tarjeta en negrita                */
+  --text-lg: 18px;
+  --text-xl: 24px;   /* título de página (caja 17 px medidos)          */
+  --text-2xl: 30px;
+
+  /* Pesos */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Interletraje — medido sobre el ancho de tinta de las versalitas */
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;    /* etiquetas de sección                    */
+  --tracking-wider: 0.09em;   /* cabeceras de columna y micro-etiquetas  */
+  --tracking-widest: 0.12em;  /* etiquetas del lateral                   */
+
+  /* Interlineado */
+  --leading-tight: 1.2;
+  --leading-normal: 1.45;
+  --leading-relaxed: 1.6;
+
+  /* ---------------------------------------------------------------------
+     4 · ESPACIADO — rejilla de 2 px, todos los múltiplos medidos
+     --------------------------------------------------------------------- */
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-8: 16px;
+  --space-10: 20px;
+  --space-12: 24px;
+  --space-14: 28px;
+  --space-16: 32px;
+  --space-18: 36px;
+  --space-20: 40px;
+  --space-24: 48px;
+  --space-28: 56px;
+  --space-32: 64px;
+
+  /* ---------------------------------------------------------------------
+     5 · RADIOS — cada valor medido sobre la curva real de la captura
+     --------------------------------------------------------------------- */
+  --radius-none: 0;
+  --radius-xs: 4px;      /* punto final de barra de progreso            */
+  --radius-sm: 6px;      /* esquinas de tarjeta de documento            */
+  --radius-md: 8px;      /* botón cuadrado, segmentado                  */
+  --radius-lg: 14px;     /* cuerpo de la tarjeta de carpeta             */
+  --radius-xl: 32px;     /* esquinas de la shell blanca                 */
+  --radius-2xl: 51px;    /* esquina superior derecha del lateral        */
+  --radius-pill: 999px;  /* búsqueda, botón principal, barra de avance  */
+
+  /* ---------------------------------------------------------------------
+     6 · SOMBRAS
+     --------------------------------------------------------------------- */
+  --shadow-none: none;
+  --shadow-control: 0 1px 2px rgb(16 42 96 / 0.12);
+  --shadow-raised: 0 2px 6px rgb(16 42 96 / 0.16);
+  /* Sombra de la shell: proyectada hacia abajo-izquierda, azul tintada */
+  --shadow-shell:
+    0 18px 48px -12px rgb(10 32 84 / 0.42),
+    0 4px 14px -4px rgb(10 32 84 / 0.28);
+
+  /* ---------------------------------------------------------------------
+     7 · CAPAS
+     --------------------------------------------------------------------- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-overlay: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+  --z-tooltip: 60;
+
+  /* ---------------------------------------------------------------------
+     8 · MOVIMIENTO
+     --------------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

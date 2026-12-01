@@ -258,4 +258,272 @@ isrData.params.isr = 0.3333;
 const isrInc = context.calcIncomeStatement(isrData.accounts, isrData.params, 2025);
 assertTrue(Math.abs(isrInc.isr - Math.round(isrInc.isr * 100) / 100) < 1e-9, 'El ISR se registra al centavo');
 
+/* =========================================================================
+   Base 2023: el motor debe poder derivar el balance de 2023
+   ========================================================================= */
+
+console.log('\n--- Balance 2023 (controles de carga del parcial) ---');
+const bal23 = context.calcBalance(accounts, params, 2023);
+assertExact(bal23.activoCirculante, 2541000, 'Activo circulante 2023');
+assertExact(bal23.activoFijoNeto, 3730000, 'Activos fijos netos 2023');
+assertExact(bal23.otrosActivosNetos, 460000, 'Otros activos netos 2023');
+assertExact(bal23.totalActivos, 6731000, 'Total de activos 2023');
+assertExact(bal23.totalPasivos, 3630000, 'Total de pasivos 2023');
+assertExact(bal23.capitalContable, 3101000, 'Capital contable 2023');
+assertExact(bal23.totalPasivosCapital, 6731000, 'Total pasivos + capital 2023');
+assertExact(bal23.diferencia, 0, 'El balance 2023 queda cuadrado');
+assertExact(bal23.retenidasCierre, 1701000, 'Utilidades retenidas al cierre de 2023');
+assertTrue(bal23.retenidasInicio === null, 'El saldo de apertura de 2023 se declara desconocido');
+
+console.log('\n--- Estado de resultados 2023: sin datos de resultados ---');
+const inc23 = context.calcIncomeStatement(accounts, params, 2023);
+assertExact(inc23.ventasNetas, 0, 'Ventas netas 2023');
+assertExact(inc23.uaii, 0, 'UAII 2023');
+assertExact(inc23.utilidadNeta, 0, 'Utilidad neta 2023');
+assertTrue(inc23.ventasNetas !== context.calcIncomeStatement(accounts, params, 2025).ventasNetas,
+    'El estado de 2023 no arrastra las cifras de 2025');
+
+console.log('\n--- validate(): controles de balance por año ---');
+const vBase = context.validate(accounts, params);
+assertExact(vBase.balanceDiff, 0, 'Balance 2025 cuadrado');
+assertExact(vBase.balanceDiff2024, 0, 'Balance 2024 cuadrado');
+assertExact(vBase.balanceDiff2023, 0, 'Balance 2023 cuadrado');
+assertExact(vBase.base2023.totalActivos, 6731000, 'Base 2023: total de activos');
+assertTrue(vBase.base2023.diferencias.length === 0, 'La base 2023 coincide con los controles de carga');
+assertTrue(vBase.alerts.some(a => a.type === 'success'), 'El caso base no produce alertas');
+
+const desbalance24 = JSON.parse(JSON.stringify(data));
+desbalance24.accounts.find(a => a.id === 36).saldo_2024 += 50000;
+const v24 = context.validate(desbalance24.accounts, desbalance24.params);
+assertExact(v24.balanceDiff2024, 50000, 'Se detecta el descuadre del balance 2024');
+assertTrue(v24.alerts.some(a => a.type === 'danger' && a.message.includes('Balance 2024 descuadrado')),
+    'La alerta del balance 2024 se presenta');
+
+const desbalance23 = JSON.parse(JSON.stringify(data));
+desbalance23.accounts.find(a => a.id === 47).saldo_2023 += 25000;
+const v23 = context.validate(desbalance23.accounts, desbalance23.params);
+assertExact(v23.balanceDiff2023, 25000, 'Se detecta el descuadre del balance 2023');
+assertTrue(v23.alerts.some(a => a.type === 'danger' && a.message.includes('Balance 2023 descuadrado')),
+    'La alerta del balance 2023 se presenta');
+
+const baseDistinta = JSON.parse(JSON.stringify(data));
+baseDistinta.accounts.find(a => a.id === 30).saldo_2023 += 1000;
+const vb = context.validate(baseDistinta.accounts, baseDistinta.params);
+assertTrue(vb.alerts.some(a => a.type === 'warning' && a.message.includes('controles de carga')),
+    'La base 2023 alterada avisa contra los controles de carga');
+
+/* =========================================================================
+   Cadenas de contrapartida: cada una debe dejar el caso cuadrado
+   ========================================================================= */
+
+console.log('\n--- Cadenas de contrapartida verificadas ---');
+
+/**
+ * Aplica una cadena de movimientos y comprueba que TODOS los controles
+ * quedan en cero: balanza, balance, ISR y caja.
+ *
+ * `ignorar` admite los avisos legítimos: la conciliación de ventas por
+ * producto, por ejemplo, debe avisar cuando cambia la venta bruta sin
+ * cambiar el mix de unidades y precios.
+ */
+function cadenaCuadra(nombre, movimientos, ignorar) {
+    const d = JSON.parse(JSON.stringify(data));
+    movimientos.forEach(([id, lado, delta]) => {
+        const acc = d.accounts.find(a => a.id === id);
+        if (lado === 'debe') acc.debe_2025 = (acc.debe_2025 || 0) + delta;
+        else acc.haber_2025 = (acc.haber_2025 || 0) + delta;
+    });
+    const v = context.validate(d.accounts, d.params);
+    const permitidos = (ignorar || []).map(frag => v.alerts.filter(a => a.message.includes(frag)));
+    const fallos = v.alerts.filter(a => a.type !== 'success' && !(ignorar || []).some(frag => a.message.includes(frag)));
+    if (fallos.length > 0) {
+        console.error(`❌ ${nombre}:`);
+        fallos.forEach(a => console.error(`      ${a.message}`));
+        process.exitCode = 1;
+    } else {
+        const extra = permitidos.flat().length > 0 ? ' (con el aviso esperado)' : '';
+        console.log(`✓ ${nombre}${extra}`);
+    }
+    return { datos: d, validacion: v };
+}
+
+const T = params.isr;
+
+// Reclasificación entre cuentas de balance
+cadenaCuadra('CxC +100,000 ⇄ Caja −100,000', [[10, 'debe', 100000], [5, 'debe', -100000]]);
+cadenaCuadra('CxC +100,000 ⇄ Proveedores +100,000', [[10, 'debe', 100000], [11, 'haber', 100000]]);
+cadenaCuadra('Inventario MP +100,000 ⇄ Proveedores +100,000', [[30, 'debe', 100000], [11, 'haber', 100000]]);
+cadenaCuadra('Maquinaria +100,000 ⇄ Préstamo LP +100,000', [[36, 'debe', 100000], [41, 'haber', 100000]]);
+cadenaCuadra('Maquinaria +100,000 ⇄ Caja −100,000', [[36, 'debe', 100000], [5, 'debe', -100000]]);
+cadenaCuadra('Préstamo LP +100,000 ⇄ Porción corriente −100,000', [[41, 'haber', 100000], [40, 'haber', -100000]]);
+cadenaCuadra('Dividendos +100,000 ⇄ Caja −100,000', [[14, 'debe', 100000], [5, 'debe', -100000]]);
+cadenaCuadra('Dividendos +100,000 ⇄ Dividendos por pagar +100,000', [[14, 'debe', 100000], [15, 'haber', 100000]]);
+cadenaCuadra('Valores negociables +100,000 ⇄ Caja −100,000', [[49, 'debe', 100000], [5, 'debe', -100000]]);
+cadenaCuadra('Intangibles +100,000 ⇄ Caja −100,000', [[1, 'debe', 100000], [5, 'debe', -100000]]);
+
+// Gasto no monetario: la cuenta acumuladora y la cadena del ISR
+cadenaCuadra('Gasto depreciación +100,000 ⇄ Acum. +100,000 ⇄ ISR −25,000',
+    [[22, 'debe', 100000], [12, 'haber', 100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+cadenaCuadra('Gasto amortización +100,000 ⇄ Acum. +100,000 ⇄ ISR −25,000',
+    [[21, 'debe', 100000], [2, 'haber', 100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+
+// Gasto monetario pagado en caja
+cadenaCuadra('Sueldos +100,000 ⇄ Caja −100,000 ⇄ ISR −25,000',
+    [[45, 'debe', 100000], [5, 'debe', -100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+cadenaCuadra('Intereses +100,000 ⇄ Caja −100,000 ⇄ ISR −25,000',
+    [[25, 'debe', 100000], [5, 'debe', -100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+cadenaCuadra('Pérdidas extraordinarias +100,000 ⇄ Caja −100,000 ⇄ ISR −25,000',
+    [[39, 'debe', 100000], [5, 'debe', -100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+
+// Ingresos
+cadenaCuadra('Ventas +100,000 ⇄ Caja +100,000 ⇄ ISR +25,000',
+    [[50, 'haber', 100000], [5, 'debe', 100000], [27, 'debe', T * 100000], [28, 'haber', T * 100000]],
+    ['Ventas por producto']);
+cadenaCuadra('Ventas +100,000 ⇄ CxC +100,000 ⇄ ISR +25,000',
+    [[50, 'haber', 100000], [10, 'debe', 100000], [27, 'debe', T * 100000], [28, 'haber', T * 100000]],
+    ['Ventas por producto']);
+cadenaCuadra('Ingresos financieros +100,000 ⇄ Caja +100,000 ⇄ ISR +25,000',
+    [[29, 'haber', 100000], [5, 'debe', 100000], [27, 'debe', T * 100000], [28, 'haber', T * 100000]]);
+
+// Intereses capitalizados en deuda
+cadenaCuadra('Intereses +100,000 ⇄ Documentos por pagar +100,000 ⇄ ISR −25,000',
+    [[25, 'debe', 100000], [16, 'haber', 100000], [27, 'debe', -T * 100000], [28, 'haber', -T * 100000]]);
+
+console.log('\n--- La conciliación por producto avisa cuando cambia el mix ---');
+{
+    const r = cadenaCuadra('Ventas +100,000 sin tocar el mix (aviso esperado)',
+        [[50, 'haber', 100000], [5, 'debe', 100000], [27, 'debe', T * 100000], [28, 'haber', T * 100000]],
+        ['Ventas por producto']);
+    assertExact(r.validacion.ventasDiff, 100000, 'La diferencia de ventas por producto se informa');
+
+    // Con el mix actualizado, la conciliación vuelve a cero.
+    const conMix = JSON.parse(JSON.stringify(data));
+    conMix.accounts.find(a => a.id === 50).haber_2025 += 100000;
+    conMix.accounts.find(a => a.id === 5).debe_2025 += 100000;
+    conMix.accounts.find(a => a.id === 27).debe_2025 += T * 100000;
+    conMix.accounts.find(a => a.id === 28).haber_2025 += T * 100000;
+    conMix.params.productos.garrafones.unidades += 100000 / 4.5;
+    const vMix = context.validate(conMix.accounts, conMix.params);
+    assertTrue(vMix.ventasDiff < 1, 'Con el mix de productos actualizado, la conciliación queda en cero');
+}
+
+console.log('\n--- Asistente de descuadre ---');
+{
+    const v = context.validate(accounts, params);
+    const sinEdicion = context.sugerirContrapartidas(accounts, params, v, null);
+    assertTrue(Array.isArray(sinEdicion.sugerencias), 'Sin edición el asistente devuelve una lista de sugerencias');
+    assertTrue(sinEdicion.sugerencias.length === 0, 'Sin descuadre y sin edición no hay sugerencias');
+
+    // Activo: la contrapartida es el efectivo.
+    const asisActivo = context.sugerirContrapartidas(accounts, params, v,
+        { id: 10, year: 2025, lado: 'debe', delta: 100000 });
+    const pasosActivo = asisActivo.sugerencias[0].pasos;
+    assertTrue(pasosActivo.length === 2, 'La cadena del activo tiene dos pasos');
+    assertTrue(pasosActivo[0].id === 10 && pasosActivo[0].estado === 'aplicado', 'El primer paso es el cambio ya aplicado');
+    assertTrue(pasosActivo[1].id === 5 && pasosActivo[1].delta === -100000, 'La contrapartida del activo es la caja por el importe opuesto');
+    assertTrue(asisActivo.sugerencias[0].alternativas.some(a => a.id === 11 && a.delta === 100000),
+        'Los proveedores se ofrecen como alternativa');
+
+    // Gasto no monetario: cuenta acumuladora y cadena del ISR.
+    const asisGasto = context.sugerirContrapartidas(accounts, params, v,
+        { id: 22, year: 2025, lado: 'debe', delta: 100000 });
+    const pasosGasto = asisGasto.sugerencias[0].pasos;
+    assertTrue(pasosGasto.some(p => p.id === 12 && p.delta === 100000), 'El gasto no monetario se compensa con la depreciación acumulada');
+    assertTrue(pasosGasto.some(p => p.id === 27 && Math.abs(p.delta + T * 100000) < 0.005), 'La cadena incluye la cuenta 27');
+    assertTrue(pasosGasto.some(p => p.id === 28 && Math.abs(p.delta + T * 100000) < 0.005), 'La cadena incluye la cuenta 28');
+    assertTrue(!pasosGasto.some(p => p.id === 5), 'El gasto no monetario no mueve el efectivo');
+
+    // Ingreso: el efectivo y la cadena del ISR con signo positivo.
+    const asisIngreso = context.sugerirContrapartidas(accounts, params, v,
+        { id: 50, year: 2025, lado: 'haber', delta: 100000 });
+    const pasosIngreso = asisIngreso.sugerencias[0].pasos;
+    assertTrue(pasosIngreso.some(p => p.id === 5 && p.delta === 100000), 'El ingreso se compensa con la caja');
+    assertTrue(pasosIngreso.some(p => p.id === 27 && Math.abs(p.delta - T * 100000) < 0.005), 'El ISR sube con el ingreso');
+
+    // La cuenta 48 es un saldo de apertura: no se edita.
+    const asisRetenidas = context.sugerirContrapartidas(accounts, params, v,
+        { id: 48, year: 2025, lado: 'haber', delta: 100000 });
+    assertTrue(asisRetenidas.sugerencias[0].tipo === 'warning', 'La cuenta 48 produce un aviso, no una cadena');
+    assertTrue(asisRetenidas.sugerencias[0].causa.includes('apertura'), 'El aviso explica que es el saldo de apertura');
+
+    // Un cambio de 2024 se avisa con su propagación al año siguiente.
+    const asis2024 = context.sugerirContrapartidas(accounts, params, v,
+        { id: 50, year: 2024, lado: 'saldo', delta: 100000 });
+    assertTrue(asis2024.sugerencias[0].tipo === 'warning', 'Un cambio de 2024 se avisa como advertencia');
+    assertTrue(asis2024.sugerencias[0].causa.includes('2025'), 'El aviso recuerda el efecto en el año siguiente');
+}
+
+console.log('\n--- Indicadores nuevos: escenario del escudo, participación y ajustes ---');
+{
+    const ind = context.calcIndicators(accounts, params);
+    assertExact(ind.escudo.gastoSinEfectivo, 426000, 'Gasto sin salida de efectivo');
+    assertExact(ind.escudo.escenario.conGastos.uai, 278000, 'UAI con los gastos registrados');
+    assertExact(ind.escudo.escenario.conGastos.isr, 69500, 'ISR con los gastos registrados');
+    assertExact(ind.escudo.escenario.conGastos.utilidadNeta, 208500, 'Utilidad neta con los gastos registrados');
+    assertExact(ind.escudo.escenario.conGastos.flujo, 194500, 'Flujo de operación con los gastos registrados');
+    assertExact(ind.escudo.escenario.sinGastos.uai, 704000, 'UAI sin depreciación ni amortización');
+    assertExact(ind.escudo.escenario.sinGastos.isr, 176000, 'ISR sin depreciación ni amortización');
+    assertExact(ind.escudo.escenario.sinGastos.utilidadNeta, 528000, 'Utilidad neta sin depreciación ni amortización');
+    assertExact(ind.escudo.escenario.sinGastos.flujo, 88000, 'Flujo de operación sin depreciación ni amortización');
+    assertExact(ind.escudo.escenario.conGastos.ajusteCapitalTrabajo, -440000, 'Ajuste neto por capital de trabajo');
+
+    assertApprox(ind.ventasProducto.participacion.garrafones, 54.72, 'Participación de los garrafones', 0.01);
+    assertApprox(ind.ventasProducto.participacion.cubetas, 45.28, 'Participación de las cubetas', 0.01);
+
+    const ajustes24 = ind.utilidadVsFlujo[2024].ajustes;
+    assertTrue(ajustes24.length === 6, 'Se listan los seis ajustes de capital de trabajo');
+    assertExact(ajustes24[0].valor, -85000, 'Mayor ajuste de 2024: inventarios');
+    assertExact(ajustes24[1].valor, -77000, 'Segundo ajuste de 2024: cuentas por cobrar');
+    assertExact(ajustes24[2].valor, 45000, 'Tercer ajuste de 2024: proveedores');
+    const ajustes25 = ind.utilidadVsFlujo[2025].ajustes;
+    assertExact(ajustes25[0].valor, -285000, 'Mayor ajuste de 2025: inventarios');
+    assertExact(ajustes25[1].valor, -267000, 'Segundo ajuste de 2025: cuentas por cobrar');
+    assertExact(ajustes25[2].valor, 125000, 'Tercer ajuste de 2025: proveedores');
+}
+
+console.log('\n--- Análisis horizontal y vertical por cuenta ---');
+{
+    const hv = context.calcHorizontalVertical(accounts, params);
+    assertTrue(hv.filas.length === 50, 'El análisis por cuenta cubre las 50 cuentas');
+    const fila = id => hv.filas.find(f => f.id === id);
+
+    const ventas = fila(50);
+    assertExact(ventas.v24, 8750000, 'Ventas brutas 2024');
+    assertExact(ventas.v25, 9540000, 'Ventas brutas 2025');
+    assertExact(ventas.delta, 790000, 'Cambio absoluto de las ventas brutas');
+    assertApprox(ventas.pctCambio, 9.03, 'Cambio porcentual de las ventas brutas', 0.01);
+    assertApprox(ventas.pctVertical24, 102.04, 'Participación vertical de las ventas brutas 2024', 0.01);
+
+    const devoluciones = fila(13);
+    assertExact(devoluciones.v24, -175000, 'Devoluciones 2024 en negativo');
+    assertExact(devoluciones.v25, -229000, 'Devoluciones 2025 en negativo');
+    assertExact(devoluciones.delta, -54000, 'Cambio absoluto de las devoluciones');
+    assertApprox(devoluciones.pctCambio, 30.86, 'Las devoluciones crecen 30.86 % en su magnitud', 0.01);
+    assertApprox(devoluciones.pctVertical25, -2.46, 'Participación vertical de las devoluciones 2025', 0.01);
+
+    const activos = fila(10);
+    assertExact(activos.v24, 1060000, 'Cuentas por cobrar 2024');
+    assertApprox(activos.pctVertical25, 17.13, 'Las cuentas por cobrar son el 17.13 % del activo de 2025', 0.01);
+    assertTrue(activos.baseVertical === 'Total de activos', 'Las cuentas de balance se miden sobre el total de activos');
+
+    const retenidas = fila(48);
+    assertExact(retenidas.v25, 2101750, 'Utilidades retenidas al cierre de 2025');
+    assertApprox(retenidas.pctCambio, 6.35, 'Las utilidades retenidas crecen 6.35 %', 0.01);
+
+    const isr = fila(27);
+    assertExact(isr.v24, 152750, 'ISR del periodo 2024');
+    assertApprox(isr.pctVertical25, 0.75, 'El ISR pesa 0.75 % de las ventas netas de 2025', 0.01);
+}
+
+console.log('\n--- Signo del estado de flujo: efecto sobre el efectivo ---');
+{
+    const cf = context.calcCashFlow(accounts, params);
+    assertExact(cf[2025].op.efectoCartera, -267000, 'Variación de cuentas por cobrar en el flujo');
+    assertExact(cf[2025].op.efectoInventario, -285000, 'Variación de inventarios en el flujo');
+    assertExact(cf[2025].op.efectoProveedores, 125000, 'Variación de proveedores en el flujo');
+    assertExact(cf[2025].op.efectoIsrPorPagar, -22000, 'Variación del ISR por pagar en el flujo');
+    assertExact(cf[2024].op.efectoCartera, -77000, 'Variación de cuentas por cobrar 2024 en el flujo');
+    assertExact(cf[2024].op.efectoGastosAcum, 13000, 'Variación de gastos acumulados 2024 en el flujo');
+}
+
 console.log('\nPruebas completadas.');

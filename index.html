@@ -4,32 +4,77 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Industrias Plásticas Altamira, S.A. - Análisis Financiero</title>
+    <meta name="description" content="Aplicativo de análisis financiero para el caso de examen parcial de Administración Financiera.">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <header>
-        <h1>Industrias Plásticas Altamira, S.A.</h1>
-        <p class="subtitle">Aplicativo de análisis financiero · Administración Financiera</p>
-    </header>
+    <div class="app">
 
-    <nav id="main-menu">
-        <button data-module="capture" class="active">1. Captura y validación</button>
-        <button data-module="income">2. Estado de resultados</button>
-        <button data-module="balance">3. Balance comparativo</button>
-        <button data-module="cashflow">4. Flujo de efectivo</button>
-        <button data-module="ratios">5. Razones y Du Pont</button>
-        <button data-module="analysis">6. Análisis horizontal y vertical</button>
-        <button data-module="indicators">7. Indicadores complementarios</button>
-        <button data-module="questions">8. Preguntas de análisis</button>
-    </nav>
+        <!-- ══════════════════════ Barra superior ══════════════════════ -->
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand__mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="26" height="26">
+                        <path fill="currentColor" d="M12 2 3 21h5.6L12 12.8 15.4 21H21Z"/>
+                    </svg>
+                </span>
+                <div class="brand__text">
+                    <h1>Industrias Plásticas Altamira, S.A.</h1>
+                    <p class="subtitle">Aplicativo de análisis financiero · Administración Financiera</p>
+                </div>
+            </div>
+        </header>
 
-    <main id="app">
-        <!-- Los módulos se cargan dinámicamente -->
-    </main>
+        <!-- ══════════════════════ Columna izquierda ══════════════════════ -->
+        <aside class="sidebar">
+            <p class="sidebar__label">Módulos</p>
+            <nav id="main-menu" aria-label="Módulos del aplicativo">
+                <button data-module="capture" class="active">
+                    <span class="nav__num" aria-hidden="true">1</span>
+                    <span class="nav__label">Captura y validación</span>
+                </button>
+                <button data-module="income">
+                    <span class="nav__num" aria-hidden="true">2</span>
+                    <span class="nav__label">Estado de resultados</span>
+                </button>
+                <button data-module="balance">
+                    <span class="nav__num" aria-hidden="true">3</span>
+                    <span class="nav__label">Balance comparativo</span>
+                </button>
+                <button data-module="cashflow">
+                    <span class="nav__num" aria-hidden="true">4</span>
+                    <span class="nav__label">Flujo de efectivo</span>
+                </button>
+                <button data-module="ratios">
+                    <span class="nav__num" aria-hidden="true">5</span>
+                    <span class="nav__label">Razones y Du Pont</span>
+                </button>
+                <button data-module="analysis">
+                    <span class="nav__num" aria-hidden="true">6</span>
+                    <span class="nav__label">Análisis horizontal y vertical</span>
+                </button>
+                <button data-module="indicators">
+                    <span class="nav__num" aria-hidden="true">7</span>
+                    <span class="nav__label">Indicadores complementarios</span>
+                </button>
+                <button data-module="questions">
+                    <span class="nav__num" aria-hidden="true">8</span>
+                    <span class="nav__label">Preguntas de análisis</span>
+                </button>
+            </nav>
 
-    <footer>
-        <p>Universidad Tecnológica de Panamá · Licenciatura en Gestión y Desarrollo de Software</p>
-    </footer>
+            <footer class="sidebar__footer">
+                <p>Universidad Tecnológica de Panamá</p>
+                <p>Licenciatura en Gestión y Desarrollo de Software</p>
+            </footer>
+        </aside>
+
+        <!-- ══════════════════════ Contenido ══════════════════════ -->
+        <main id="app">
+            <!-- Los módulos se cargan dinámicamente -->
+        </main>
+
+    </div>
 
     <script src="js/format.js"></script>
     <script src="js/data.js"></script>

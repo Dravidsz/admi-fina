@@ -148,6 +148,45 @@ setTimeout(() => {
         }
     }
 
+    // ── Módulo 3: el filtro de presentación separa o junta los años ────
+    // Se comprueba con el caso base restaurado arriba.
+    const balanceBtn = document.querySelector('[data-module="balance"]');
+    if (balanceBtn) {
+        balanceBtn.click();
+        check(app.innerHTML.includes('Balance general comparativo'),
+            'El balance abre en la vista comparativa');
+        check(app.querySelectorAll('.balance-years').length === 0,
+            'La vista comparativa mantiene los años en una sola tabla');
+
+        const vistaAnios = document.querySelector('[data-vista="anios"]');
+        if (vistaAnios) {
+            vistaAnios.click();
+            const tarjetas = app.querySelectorAll('.balance-year');
+            check(tarjetas.length === 2, 'La vista por años muestra un balance por ejercicio');
+            check(app.innerHTML.includes('Balance general por años'),
+                'El título acompaña al filtro');
+            if (tarjetas.length === 2) {
+                check(tarjetas[0].textContent.includes('2024') &&
+                      tarjetas[0].textContent.includes('6,985,250.00'),
+                    'El primer balance conserva el importe de 2024');
+                check(tarjetas[1].textContent.includes('2025') &&
+                      tarjetas[1].textContent.includes('7,793,750.00'),
+                    'El segundo balance conserva el importe de 2025');
+                check(tarjetas[0].textContent.includes('Total activos'),
+                    'Cada balance por año trae sus partidas');
+            }
+
+            const vistaComparativa = document.querySelector('[data-vista="comparativo"]');
+            if (vistaComparativa) {
+                vistaComparativa.click();
+                check(app.querySelectorAll('.balance-year').length === 0,
+                    'El filtro devuelve los años a una sola tabla');
+                check(app.innerHTML.includes('Balance general comparativo'),
+                    'El título vuelve a la vista comparativa');
+            }
+        }
+    }
+
     console.log('\nPruebas de UI completadas.');
     process.exit(exitCode);
 }, 1000);

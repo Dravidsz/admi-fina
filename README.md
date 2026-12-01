@@ -8,6 +8,29 @@ Aplicativo web de análisis financiero para el caso de examen parcial n.º 3 de 
 - Persistencia local mediante `localStorage`.
 - Gráficos nativos con Canvas API.
 
+## Sistema visual
+
+El aplicativo usa una paleta de **un solo azul de marca** (`#2862C7`) más
+neutros y cuatro colores de estado. Todos los colores viven en `:root`, en
+`css/styles.css`: ningún componente define un color literal, y los gráficos
+de canvas leen las mismas variables por `getComputedStyle`. Cambiar la
+paleta, por tanto, cambia la interfaz completa de una vez.
+
+| Familia | Uso |
+| --- | --- |
+| Azul de marca | Columna izquierda, títulos, botones primarios, píldoras activas |
+| Neutros | Superficies, bordes, texto secundario |
+| Verde / ámbar / rojo | Semáforo: favorable, igual a referencia, desfavorable |
+
+La estructura es de **barra superior + columna de menú a la izquierda**: el
+navegador de los ocho módulos vive en una columna azul fija y el contenido
+ocupa el resto del ancho. Por debajo de 960 px la columna se convierte en
+una tira horizontal desplazable.
+
+La paleta, la escala tipográfica y las medidas de cada componente están
+documentadas con su origen en `design/blue-cloud/SPEC.md`, y el sistema
+completo de tokens y componentes está en `design/blue-cloud/`.
+
 ## Formato numérico (Panamá)
 
 Todas las operaciones monetarias del aplicativo siguen una política única,
@@ -71,15 +94,22 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 ## Estructura
 
 ```
-├── index.html          # Menú principal y contenedores
-├── css/styles.css      # Estilos
+├── index.html          # Barra superior + columna de menú + contenedores
+├── css/styles.css      # Tokens de color y estilos de todos los componentes
 ├── js/
 │   ├── format.js       # Política de formato numérico (fuente única de verdad)
 │   ├── data.js         # Catálogo de cuentas y parámetros base
 │   ├── engine.js       # Motor de cálculo financiero
 │   ├── analysis.js     # Respuestas a las consignas del parcial
-│   ├── charts.js       # Gráficos de canvas
+│   ├── charts.js       # Gráficos de canvas (leen los tokens de color)
 │   └── app.js          # Interfaz y navegación
+├── design/blue-cloud/  # Sistema de diseño extraído de una imagen de referencia
+│   ├── tokens.css      # Tokens del sistema (color, tipo, espacio, radios)
+│   ├── components.css  # Componentes del sistema
+│   ├── reference.html  # Reproducción visual de referencia
+│   └── SPEC.md         # Especificación con las medidas y su origen
+├── tools/
+│   └── extract-design.py  # Extractor de sistema visual desde una imagen
 ├── test/
 │   ├── engine.test.js  # Pruebas del motor de cálculo
 │   ├── format.test.js  # Pruebas del formato numérico y del parser
@@ -91,7 +121,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 
 1. **Captura y validación**: edición de los 50 saldos de la balanza y parámetros; alertas de descuadre.
 2. **Estado de resultados**: del cierre 2024 y 2025 con utilidad por acción.
-3. **Balance comparativo**: activos, pasivos, capital y conciliación de retenidas.
+3. **Balance comparativo**: activos, pasivos, capital y conciliación de retenidas. El filtro de presentación decide si los dos ejercicios van **juntos en una tabla comparativa** o **separados en un balance por año**.
 4. **Flujo de efectivo**: método indirecto, operación, inversión, financiamiento y flujo libre.
 5. **Razones y Du Pont**: 13 razones financieras con semáforo y descomposición Du Pont.
 6. **Análisis horizontal y vertical**: variaciones absolutas, porcentuales y dos gráficos.

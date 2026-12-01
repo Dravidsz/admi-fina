@@ -112,6 +112,99 @@ const CATEGORIAS_RAZONES = [
 
 const GASTOS_OPERATIVOS_IDS = [3, 20, 21, 22, 26, 35, 38, 42, 43, 44, 45, 46];
 
+/**
+ * Cuentas que se presentan en negativo en los estados: las correctoras de
+ * balance (amortización y depreciación acumuladas, estimación para cuentas
+ * incobrables) y las deducciones del estado de resultados (devoluciones,
+ * intereses y pérdidas extraordinarias). El ISR del periodo se presenta en
+ * positivo, tal como lo muestra la tabla del parcial.
+ */
+const CUENTAS_EN_NEGATIVO = new Set([2, 12, 19, 13, 25, 39]);
+
+/**
+ * Cuentas que forman el estado de resultados. Su participación vertical se
+ * calcula sobre las ventas netas del año; el resto de las cuentas se mide
+ * sobre el total de activos.
+ */
+const CUENTAS_RESULTADO_IDS = new Set([
+    8, 9, 13, 20, 21, 22, 25, 26, 27, 29, 34, 35, 38, 39, 42, 43, 44, 45, 46, 50
+]);
+
+/**
+ * Reglas de contrapartida verificadas contra el propio validador del motor.
+ * Cada regla dice qué clase de cuenta es y cuál es su contrapartida
+ * principal; el resto de candidatos son las alternativas válidas.
+ *
+ *   clase 'caja'    → el efectivo es la contrapartida; el movimiento explica
+ *                      el resto de las cuentas.
+ *   clase 'activo'  → contrapartida en efectivo o en un pasivo.
+ *   clase 'pasivo'  → contrapartida en el activo que lo justifica.
+ *   clase 'capital' → contrapartida en efectivo.
+ *   clase 'gasto'   → gasto monetario: efectivo + cadena del ISR.
+ *   clase 'gasto_no_efectivo' → gasto contra una cuenta acumuladora.
+ *   clase 'ingreso' → ingreso monetario: efectivo o cartera + cadena ISR.
+ *   clase 'dividendo' → reparto de utilidad: efectivo o dividends por pagar.
+ *   clase 'control' → cuenta de control (ISR del periodo).
+ *   clase 'retenidas' → saldo de apertura: no se edita.
+ */
+const REGLAS_CONTRAPARTIDA = {
+    // ── Activo circulante ────────────────────────────────────────────────
+    5:  { clase: 'caja',    candidatos: [10, 11, 16, 28, 30, 41, 49] },
+    10: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11, 16, 28] },
+    24: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11, 16] },
+    30: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11] },
+    31: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11] },
+    32: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11] },
+    49: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [11] },
+    // ── Activo fijo e intangibles ────────────────────────────────────────
+    36: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    17: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    18: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    37: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    47: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    1:  { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [41, 16, 40] },
+    33: { clase: 'activo',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    // ── Correttoras ───────────────────────────────────────────────────────
+    12: { clase: 'activo',  contraparte: { id: 22, signo: 1 }, candidatos: [22, 5] },
+    2:  { clase: 'activo',  contraparte: { id: 21, signo: 1 }, candidatos: [21, 5] },
+    19: { clase: 'activo',  contraparte: { id: 10, signo: 1 }, candidatos: [10, 5] },
+    // ── Pasivos ───────────────────────────────────────────────────────────
+    11: { clase: 'pasivo',  contraparte: { id: 30, signo: 1 }, candidatos: [31, 32, 8, 9, 34, 5] },
+    16: { clase: 'pasivo',  contraparte: { id: 5, signo: 1 }, candidatos: [25, 36, 40, 41] },
+    23: { clase: 'pasivo',  contraparte: { id: 5, signo: 1 }, candidatos: [45, 20, 44] },
+    28: { clase: 'pasivo',  contraparte: { id: 5, signo: 1 }, candidatos: [27] },
+    40: { clase: 'pasivo',  contraparte: { id: 41, signo: 1 }, candidatos: [16, 5] },
+    41: { clase: 'pasivo',  contraparte: { id: 5, signo: 1 }, candidatos: [40, 16, 36] },
+    15: { clase: 'pasivo',  contraparte: { id: 14, signo: 1 }, candidatos: [5, 14] },
+    // ── Capital ───────────────────────────────────────────────────────────
+    6:  { clase: 'capital', contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    7:  { clase: 'capital', contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    48: { clase: 'retenidas', candidatos: [] },
+    // ── Resultados ────────────────────────────────────────────────────────
+    50: { clase: 'ingreso', contraparte: { id: 5, signo: 1 }, candidatos: [10] },
+    29: { clase: 'ingreso', contraparte: { id: 5, signo: 1 }, candidatos: [10] },
+    13: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [10, 5] },
+    8:  { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [30, 31, 32, 11] },
+    9:  { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [30, 31, 32, 11] },
+    34: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [30, 31, 32, 11] },
+    25: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [16, 41, 40] },
+    39: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    22: { clase: 'gasto_no_efectivo', contraparte: { id: 12, signo: 1 }, candidatos: [12] },
+    21: { clase: 'gasto_no_efectivo', contraparte: { id: 2, signo: 1 }, candidatos: [2] },
+    14: { clase: 'dividendo', contraparte: { id: 5, signo: -1 }, candidatos: [15] },
+    27: { clase: 'control', contraparte: { id: 28, signo: 1 }, candidatos: [28] },
+    3:  { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    20: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    26: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    35: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    38: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    42: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    43: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    44: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    45: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] },
+    46: { clase: 'gasto',  contraparte: { id: 5, signo: -1 }, candidatos: [5] }
+};
+
 const ASSET_GROUPS = ['activo_corriente', 'activo_fijo', 'otros_activos'];
 const LIABILITY_GROUPS = ['pasivo_corriente', 'pasivo_largo'];
 const EQUITY_GROUPS = ['capital', 'retenidas'];

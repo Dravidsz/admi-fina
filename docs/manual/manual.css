@@ -5,7 +5,7 @@
 
 @page {
     size: A4;
-    margin: 20mm 18mm 18mm 18mm;
+    margin: 17mm 16mm 15mm 16mm;
 
     @bottom-center {
         content: "Industrias Plásticas Altamira, S.A.  ·  Manual de uso  ·  " counter(page) " / " counter(pages);
@@ -31,8 +31,8 @@
 
 html {
     font-family: "Noto Sans", "DejaVu Sans", sans-serif;
-    font-size: 9.6pt;
-    line-height: 1.52;
+    font-size: 9.35pt;
+    line-height: 1.48;
     color: #271B17;
     hyphens: none;
 }
@@ -253,7 +253,7 @@ pre code { background: none; border: none; padding: 0; font-size: inherit; color
     border-radius: 4pt;
     padding: 3.4mm 4mm;
     margin: 0 0 4mm;
-    break-inside: avoid;
+    break-inside: auto;
 }
 
 .caja p:last-child { margin-bottom: 0; }
@@ -319,12 +319,12 @@ pre code { background: none; border: none; padding: 0; font-size: inherit; color
     text-align: left;
     font-size: 8.4pt;
     font-weight: 600;
-    padding: 1.8mm 2.6mm;
+    padding: 1.5mm 2.6mm;
     border: none;
 }
 .especificacion td {
     border-bottom: 0.5pt solid #E6DCD7;
-    padding: 1.7mm 2.6mm;
+    padding: 1.45mm 2.6mm;
     font-size: 8.7pt;
     vertical-align: top;
 }
@@ -338,12 +338,12 @@ pre code { background: none; border: none; padding: 0; font-size: inherit; color
     text-align: left;
     font-weight: 700;
     color: #4F1900;
-    padding: 1.8mm 2.6mm;
+    padding: 1.5mm 2.6mm;
     border-bottom: 1pt solid #6E2500;
     font-size: 8.3pt;
 }
 .datos td {
-    padding: 1.6mm 2.6mm;
+    padding: 1.35mm 2.6mm;
     border-bottom: 0.5pt solid #E6DCD7;
     vertical-align: top;
 }
@@ -355,11 +355,15 @@ pre code { background: none; border: none; padding: 0; font-size: inherit; color
 figure {
     margin: 0 0 4.5mm;
     break-inside: avoid;
+    text-align: center;
 }
 
 figure img {
-    width: 100%;
-    display: block;
+    max-width: 100%;
+    max-height: 176mm;
+    width: auto;
+    height: auto;
+    display: inline-block;
     border: 0.7pt solid #DCD2CE;
     border-radius: 3pt;
 }
@@ -369,6 +373,7 @@ figure figcaption {
     color: #6A574B;
     padding-top: 1.6mm;
     line-height: 1.42;
+    text-align: left;
 }
 
 figure figcaption strong { color: #4F1900; }

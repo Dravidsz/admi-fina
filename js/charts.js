@@ -1,10 +1,32 @@
 /**
  * Gráfico de barras vertical.
+ *
  * `data` admite valores nulos (una razón no calculable): la barra no se
  * dibuja y la etiqueta muestra «N/D», en vez de romper el módulo con un
  * error de formato. La escala se expande si el dato sale del rango fijado,
  * de modo que ninguna barra queda recortada.
+ *
+ * Los colores se leen de las variables CSS de `:root` para que el gráfico
+ * pertenezca al mismo sistema que el resto de la interfaz: si cambia la
+ * paleta, el gráfico cambia con ella y no queda un color suelto por ahí.
  */
+function readToken(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return value && value.trim() ? value.trim() : fallback;
+}
+
+function chartPalette() {
+    return {
+        brand: readToken('--brand', '#2862C7'),
+        ink: readToken('--ink', '#2E2E2E'),
+        muted: readToken('--muted', '#6E7480'),
+        muted2: readToken('--muted-2', '#9AA0A6'),
+        grid: readToken('--border-subtle', '#F1F2F6'),
+        danger: readToken('--danger', '#D63A32'),
+        font: readToken('--font-sans', 'sans-serif')
+    };
+}
+
 function createBarChart(containerId, labels, data, options = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -20,6 +42,8 @@ function createBarChart(containerId, labels, data, options = {}) {
     const padding = { top: 40, right: 20, bottom: 60, left: 60 };
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
+
+    const c = chartPalette();
 
     // Valores utilizables: los nulos no participan del cálculo de la escala.
     const valores = data.map(v => esNumero(v) ? v : null);
@@ -42,7 +66,7 @@ function createBarChart(containerId, labels, data, options = {}) {
     ctx.clearRect(0, 0, width, height);
 
     // Axis
-    ctx.strokeStyle = '#333';
+    ctx.strokeStyle = c.muted;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padding.left, padding.top);
@@ -52,7 +76,7 @@ function createBarChart(containerId, labels, data, options = {}) {
 
     // Zero line
     const zeroY = scaleY(0);
-    ctx.strokeStyle = '#666';
+    ctx.strokeStyle = c.muted2;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(padding.left, zeroY);
@@ -61,7 +85,7 @@ function createBarChart(containerId, labels, data, options = {}) {
     ctx.setLineDash([]);
 
     // Grid lines
-    ctx.strokeStyle = '#e0e0e0';
+    ctx.strokeStyle = c.grid;
     ctx.lineWidth = 0.5;
     const steps = 5;
     for (let i = 0; i <= steps; i++) {
@@ -72,8 +96,8 @@ function createBarChart(containerId, labels, data, options = {}) {
         ctx.lineTo(width - padding.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = '#666';
-        ctx.font = '11px sans-serif';
+        ctx.fillStyle = c.muted;
+        ctx.font = `11px ${c.font}`;
         ctx.textAlign = 'right';
         ctx.fillText(val.toFixed(options.yDecimals !== undefined ? options.yDecimals : 0), padding.left - 8, y + 4);
     }
@@ -87,20 +111,20 @@ function createBarChart(containerId, labels, data, options = {}) {
 
         if (value === null) {
             // Sin dato: se rotula «N/D» y no se dibuja barra.
-            ctx.fillStyle = '#999';
-            ctx.font = '11px sans-serif';
+            ctx.fillStyle = c.muted2;
+            ctx.font = `11px ${c.font}`;
             ctx.textAlign = 'center';
             ctx.fillText('N/D', x + barWidth / 2, zeroY - 6);
         } else {
             const y = scaleY(value);
             const h = zeroY - y;
 
-            ctx.fillStyle = value >= 0 ? 'oklch(0.520 0.165 40)' : 'oklch(0.540 0.175 25)';
+            ctx.fillStyle = value >= 0 ? c.brand : c.danger;
             ctx.fillRect(x, h >= 0 ? y : zeroY, barWidth, Math.abs(h));
 
             // Value label
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 11px sans-serif';
+            ctx.fillStyle = c.ink;
+            ctx.font = `bold 11px ${c.font}`;
             ctx.textAlign = 'center';
             const labelY = h >= 0 ? y - 6 : zeroY + Math.abs(h) + 14;
             let labelText = value.toFixed(options.valueDecimals !== undefined ? options.valueDecimals : 1);
@@ -113,15 +137,15 @@ function createBarChart(containerId, labels, data, options = {}) {
         ctx.translate(x + barWidth / 2, height - padding.bottom + 15);
         ctx.rotate(Math.PI / 6);
         ctx.textAlign = 'left';
-        ctx.font = '11px sans-serif';
+        ctx.font = `11px ${c.font}`;
         ctx.fillText(labels[i], 0, 0);
         ctx.restore();
     });
 
     // Title
     if (options.title) {
-        ctx.fillStyle = 'oklch(0.520 0.165 40)';
-        ctx.font = 'bold 14px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = c.brand;
+        ctx.font = `bold 14px ${c.font}`;
         ctx.textAlign = 'center';
         ctx.fillText(options.title, width / 2, 20);
     }
@@ -132,8 +156,8 @@ function createBarChart(containerId, labels, data, options = {}) {
         ctx.translate(15, height / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#666';
-        ctx.font = '12px sans-serif';
+        ctx.fillStyle = c.muted;
+        ctx.font = `12px ${c.font}`;
         ctx.fillText(options.yLabel, 0, 0);
         ctx.restore();
     }
