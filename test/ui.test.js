@@ -187,6 +187,105 @@ setTimeout(() => {
         }
     }
 
+    // ── Módulo 3: filtro por año y control de cuadre ─────────────────────
+    {
+        const pill2023 = document.querySelector('[data-anio="2023"]');
+        if (pill2023) {
+            pill2023.click();
+            check(app.textContent.includes('Balance 2023'),
+                'El filtro de ejercicios muestra el balance de 2023');
+            check(app.textContent.includes('cuadrado'),
+                'El control de cuadre dice si el balance cuadra');
+            check(app.textContent.includes('6,731,000.00'),
+                'El balance de 2023 conserva el total de activos del caso');
+            check(app.querySelectorAll('.control--ok').length >= 1,
+                'El control de cuadre marca el ejercicio como cuadrado');
+
+            const pillTodos = document.querySelector('[data-anios="todos"]');
+            if (pillTodos) {
+                pillTodos.click();
+                const cabeceras = app.querySelectorAll('table thead th');
+                check(cabeceras.length === 4,
+                    'La vista comparativa muestra los tres ejercicios');
+                check(app.textContent.includes('Balance 2023') && app.textContent.includes('Balance 2025'),
+                    'El control de cuadre revisa los tres años');
+
+                // Se vuelve al par de años del caso.
+                document.querySelector('[data-anio="2023"]').click();
+                check(app.querySelectorAll('table thead th').length === 3,
+                    'Quitar un año devuelve la tabla a dos ejercicios');
+            }
+        }
+    }
+
+    // ── Módulo 1: alta y baja de cuentas y grupos ────────────────────────
+    window.confirm = () => true;
+    window.alert = () => {};
+    {
+        document.querySelector('[data-module="capture"]').click();
+        const filasAntes = document.querySelectorAll('#accounts-body tr').length;
+
+        document.getElementById('new-account').click();
+        check(!!document.getElementById('new-acc-nombre'),
+            'El formulario de alta de cuenta se abre');
+
+        document.getElementById('new-acc-nombre').value = 'Warrants por cobrar';
+        document.getElementById('new-acc-grupo').value = 'activo_corriente';
+        document.getElementById('new-acc-linea').value = 'cxc';
+        document.getElementById('new-acc-s24').value = '10,000.00';
+        document.getElementById('add-account').click();
+
+        const filas = [...document.querySelectorAll('#accounts-body tr')];
+        check(filas.length === filasAntes + 1, 'La cuenta nueva aparece en la tabla');
+        const nueva = filas.find(tr => tr.textContent.includes('Warrants por cobrar'));
+        check(!!nueva, 'La cuenta nueva está en la captura');
+        check(nueva && nueva.textContent.includes('51'),
+            'La cuenta nueva recibe el id del último id creado más uno');
+
+        // La cuenta nueva suma en su línea: las cuentas por cobrar netas de
+        // 2024 pasan de 1,028,000.00 a 1,038,000.00.
+        document.querySelector('[data-module="balance"]').click();
+        check(app.innerHTML.includes('1,038,000.00'),
+            'La cuenta nueva suma en la partida que declara su línea');
+
+        // Y se puede borrar.
+        document.querySelector('[data-module="capture"]').click();
+        const botonBorrar = [...document.querySelectorAll('#accounts-body tr')]
+            .find(tr => tr.textContent.includes('Warrants por cobrar'))
+            .querySelector('[data-borrar]');
+        botonBorrar.click();
+        check(document.querySelectorAll('#accounts-body tr').length === filasAntes,
+            'La cuenta borrada sale de la captura');
+
+        // Grupos: alta con id derivado del nombre.
+        document.getElementById('manage-groups').click();
+        check(app.textContent.includes('Grupos de cuentas'),
+            'El panel de grupos se abre');
+        document.getElementById('new-grupo-nombre').value = 'Inversiones a corto plazo';
+        document.getElementById('add-group').click();
+        check(app.textContent.includes('inversiones_a_corto_plazo'),
+            'El grupo nuevo se agrega con el id derivado de su nombre');
+    }
+
+    // ── El balance avisa cuando deja de cuadrar ─────────────────────────
+    {
+        document.querySelector('[data-module="capture"]').click();
+        const ventas = document.querySelector('#accounts-body input[data-id="50"][data-year="2024"]');
+        ventas.value = '9,000,000.00';
+        document.getElementById('save-capture').click();
+
+        document.querySelector('[data-module="balance"]').click();
+        check(app.textContent.includes('descuadrado'),
+            'El control de cuadre avisa del descuadre del ejercicio');
+        // Subir las ventas 2024 en 250,000 eleva la utilidad neta en
+        // 187,500 (250,000 menos el ISR de 62,500) y con ella las
+        // utilidades retenidas: el balance descuadra en esa diferencia.
+        check(app.textContent.includes('187,500.00'),
+            'El control de cuadre dice en cuánto se descuadra');
+        check(app.querySelectorAll('.control--error').length >= 1,
+            'El renglón de diferencia marca el ejercicio descuadrado');
+    }
+
     console.log('\nPruebas de UI completadas.');
     process.exit(exitCode);
 }, 1000);
