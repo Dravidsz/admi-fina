@@ -12,6 +12,19 @@ let preguntaSeleccionada = 'todas';
 // por año, o un balance independiente por cada año.
 let balanceVista = 'comparativo';
 
+// Años que muestra el balance (módulo 3). Por omisión, los dos años del
+// caso: 2024 y 2025. El filtro de años permite ver el 2023 o aislar un
+// solo ejercicio.
+let balanceAnios = [2024, 2025];
+
+// Años que el modelo de datos soporta.
+const ANIOS_DISPONIBLES = [2023, 2024, 2025];
+
+// Paneles de administración del catálogo (módulo 1): alta de cuenta y
+// administración de grupos.
+let panelCuenta = false;
+let panelGrupos = false;
+
 // Avisos de la última captura (parámetros rechazados o importes inválidos).
 let captureWarnings = [];
 
@@ -343,8 +356,14 @@ function renderCapture(container) {
         <button class="btn btn-secondary" id="export-capture">Exportar CSV</button>
         <input type="file" id="import-capture" accept=".csv" style="display:none">
         <button class="btn btn-secondary" id="import-capture-btn">Importar CSV</button>
+        <button class="btn btn-secondary" id="new-account">+ Agregar cuenta</button>
+        <button class="btn btn-secondary" id="manage-groups">Administrar grupos</button>
     `;
     div.appendChild(actions);
+
+    // ── Paneles de administración del catálogo ───────────────────────────
+    if (panelCuenta) div.appendChild(renderFormularioCuenta());
+    if (panelGrupos) div.appendChild(renderPanelGrupos());
 
     const nota = document.createElement('p');
     nota.className = 'nota-formato';
@@ -362,10 +381,12 @@ function renderCapture(container) {
                     <th>ID</th>
                     <th>Cuenta</th>
                     <th>Grupo</th>
+                    <th>Línea</th>
                     <th>Saldo 2023</th>
                     <th>Saldo 2024</th>
                     <th>Debe 2025</th>
                     <th>Haber 2025</th>
+                    <th><span class="visually-hidden">Acciones</span></th>
                 </tr>
             </thead>
             <tbody id="accounts-body"></tbody>
@@ -377,16 +398,27 @@ function renderCapture(container) {
     appData.accounts.forEach(acc => {
         const tr = document.createElement('tr');
         const etiqueta = `${acc.cuenta} — saldo 2023`;
+        const grupo = (appData.grupos || []).find(g => g.id === acc.grupo);
+        const linea = lineaPorId(acc.linea);
         tr.innerHTML = `
             <td>${acc.id}</td>
-            <td>${esc(acc.cuenta)}</td>
-            <td>${esc(acc.grupo)}</td>
+            <td>${esc(acc.cuenta)}${acc.signo === -1 ? ' <span class="nota-formato">(resta)</span>' : ''}</td>
+            <td title="${esc(acc.grupo)}">${esc(grupo ? grupo.nombre : acc.grupo)}</td>
+            <td title="${esc(acc.linea)}">${esc(linea.etiqueta)}</td>
             <td>${campoImporte(`data-id="${acc.id}" data-year="2023"`, acc.saldo_2023, etiqueta)}</td>
             <td>${campoImporte(`data-id="${acc.id}" data-year="2024"`, acc.saldo_2024, `${acc.cuenta} — saldo 2024`)}</td>
             <td>${campoImporte(`data-id="${acc.id}" data-year="2025" data-side="debe"`, acc.debe_2025, `${acc.cuenta} — debe 2025`)}</td>
             <td>${campoImporte(`data-id="${acc.id}" data-year="2025" data-side="haber"`, acc.haber_2025, `${acc.cuenta} — haber 2025`)}</td>
+            <td>
+                <button type="button" class="btn-borrar" data-borrar="${acc.id}"
+                    title="Borrar la cuenta ${acc.id}" aria-label="Borrar la cuenta ${esc(acc.cuenta)}">✕</button>
+            </td>
         `;
         tbody.appendChild(tr);
+    });
+
+    tableWrapper.querySelectorAll('[data-borrar]').forEach(btn => {
+        btn.addEventListener('click', () => borrarCuenta(parseInt(btn.dataset.borrar, 10)));
     });
 
     const paramsDiv = document.createElement('div');
@@ -420,10 +452,12 @@ function renderCapture(container) {
         if (guardado) loadModule('capture');
     });
     document.getElementById('reset-capture').addEventListener('click', () => {
-        if (confirm('¿Restaurar el caso base? Se perderán los cambios.')) {
+        if (confirm('¿Restaurar el caso base? Se perderán los cambios y las cuentas o grupos agregados.')) {
             appData = resetData();
             ultimaEdicion = null;
             ultimosCambios = [];
+            panelCuenta = false;
+            panelGrupos = false;
             loadModule('capture');
         }
     });
@@ -432,6 +466,347 @@ function renderCapture(container) {
         document.getElementById('import-capture').click();
     });
     document.getElementById('import-capture').addEventListener('change', importCSV);
+    document.getElementById('new-account').addEventListener('click', () => {
+        panelCuenta = !panelCuenta;
+        if (panelCuenta) panelGrupos = false;
+        loadModule('capture');
+    });
+    document.getElementById('manage-groups').addEventListener('click', () => {
+        panelGrupos = !panelGrupos;
+        if (panelGrupos) panelCuenta = false;
+        loadModule('capture');
+    });
+}
+
+/* ── Administración de cuentas y grupos ───────────────────────────────── */
+
+const SECCIONES_LINEA = {
+    activo_circulante: 'Activo circulante',
+    activo_fijo: 'Activo fijo',
+    otros_activos: 'Otros activos',
+    pasivo_circulante: 'Pasivo circulante',
+    pasivo_largo: 'Pasivo a largo plazo',
+    capital: 'Capital',
+    retenidas: 'Utilidades retenidas',
+    resultado: 'Estado de resultados'
+};
+
+/**
+ * Opciones del selector de líneas, agrupadas por sección del estado.
+ * `clase` filtra por la clase contable del grupo elegido.
+ */
+function opcionesLineas(clase) {
+    const lineas = LINEAS.filter(l => l.tipo !== 'ninguno' && (!clase || clase === 'todos' || l.clase === clase));
+    const secciones = [];
+    lineas.forEach(l => {
+        const seccion = l.tipo === 'resultado' ? 'resultado' : l.seccion;
+        let grupo = secciones.find(s => s.id === seccion);
+        if (!grupo) {
+            grupo = { id: seccion, etiqueta: SECCIONES_LINEA[seccion] || seccion, lineas: [] };
+            secciones.push(grupo);
+        }
+        grupo.lineas.push(l);
+    });
+    return secciones.map(s => `
+        <optgroup label="${esc(s.etiqueta)}">
+            ${s.lineas.map(l => `<option value="${esc(l.id)}">${esc(l.etiqueta)}</option>`).join('')}
+        </optgroup>`).join('');
+}
+
+/**
+ * Formulario de alta de cuenta.
+ * El identificador no se escribe: lo genera el aplicativo a partir del
+ * último id creado, y la línea decide dónde se suma la cuenta.
+ */
+function renderFormularioCuenta() {
+    const box = document.createElement('div');
+    box.className = 'module';
+    const grupos = appData.grupos || [];
+    const idPrevisto = siguienteIdCuenta(appData.accounts);
+
+    box.innerHTML = `
+        <h2>Agregar cuenta</h2>
+        <p class="nota-formato">
+            El identificador se genera solo: será el <strong>${idPrevisto}</strong>, es decir, el del último id creado más uno.
+            El <strong>grupo</strong> clasifica la cuenta para el análisis horizontal y vertical; la <strong>línea</strong> decide en qué
+            partida del balance o del estado de resultados se suma.
+        </p>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="new-acc-nombre">Nombre de la cuenta</label>
+                <input type="text" id="new-acc-nombre" placeholder="Ej.: Warrants por cobrar" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="new-acc-grupo">Grupo</label>
+                <select id="new-acc-grupo">
+                    ${grupos.map(g => `<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="new-acc-linea">Línea del estado</label>
+                <select id="new-acc-linea"></select>
+            </div>
+            <div class="form-group">
+                <label for="new-acc-naturaleza">Naturaleza</label>
+                <select id="new-acc-naturaleza">
+                    <option value="D">Debe</option>
+                    <option value="H">Haber</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="new-acc-signo">Signo en la partida</label>
+                <select id="new-acc-signo">
+                    <option value="1">Suma</option>
+                    <option value="-1">Resta</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Saldo 2023</label>${campoImporte('id="new-acc-s23"', null, 'Saldo 2023 de la cuenta nueva')}</div>
+            <div class="form-group"><label>Saldo 2024</label>${campoImporte('id="new-acc-s24"', null, 'Saldo 2024 de la cuenta nueva')}</div>
+            <div class="form-group"><label>Debe 2025</label>${campoImporte('id="new-acc-d25"', 0, 'Debe 2025 de la cuenta nueva')}</div>
+            <div class="form-group"><label>Haber 2025</label>${campoImporte('id="new-acc-h25"', 0, 'Haber 2025 de la cuenta nueva')}</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="add-account">Agregar cuenta</button>
+        <button type="button" class="btn btn-secondary" id="cancel-account">Cancelar</button>
+    `;
+
+    const selGrupo = box.querySelector('#new-acc-grupo');
+    const selLinea = box.querySelector('#new-acc-linea');
+    const selNaturaleza = box.querySelector('#new-acc-naturaleza');
+    const selSigno = box.querySelector('#new-acc-signo');
+
+    function aplicarLinea(lineaId) {
+        const linea = lineaPorId(lineaId);
+        if (!linea) return;
+        selSigno.value = String(linea.signo);
+        selNaturaleza.value = linea.naturaleza;
+    }
+
+    function refrescarLineas() {
+        const grupo = (appData.grupos || []).find(g => g.id === selGrupo.value);
+        selLinea.innerHTML = `<option value="">— Elegir línea —</option>${opcionesLineas(grupo ? grupo.clase : 'todos')}`;
+        if (grupo && grupo.linea) {
+            selLinea.value = grupo.linea;
+            aplicarLinea(grupo.linea);
+        } else {
+            selLinea.value = '';
+        }
+    }
+
+    selGrupo.addEventListener('change', refrescarLineas);
+    selLinea.addEventListener('change', () => aplicarLinea(selLinea.value));
+    refrescarLineas();
+
+    box.querySelector('#add-account').addEventListener('click', () => {
+        const nombre = box.querySelector('#new-acc-nombre').value.trim();
+        const lineaId = selLinea.value;
+        if (!nombre) {
+            alert('Escribe el nombre de la cuenta.');
+            return;
+        }
+        if (!lineaId) {
+            alert('Elige la línea del estado donde se suma la cuenta.');
+            return;
+        }
+
+        // Los importes se interpretan con el parser tolerante; un importe
+        // ilegible aborta el alta: no se guarda nada a medias.
+        const importes = {};
+        let error = null;
+        [['new-acc-s23', 'saldo_2023'], ['new-acc-s24', 'saldo_2024'],
+         ['new-acc-d25', 'debe_2025'], ['new-acc-h25', 'haber_2025']].forEach(([id, clave]) => {
+            const parsed = parseNumero(box.querySelector(`#${id}`).value);
+            if (!parsed.valido) error = `${id}: ${parsed.motivo}`;
+            importes[clave] = parsed.valor;
+        });
+        if (error) {
+            alert(`No se agregó la cuenta: hay un importe que no se puede interpretar (${error}).`);
+            return;
+        }
+
+        const id = siguienteIdCuenta(appData.accounts);
+        const linea = lineaPorId(lineaId);
+        const cuenta = {
+            id,
+            cuenta: nombre,
+            grupo: selGrupo.value,
+            linea: lineaId,
+            signo: parseInt(selSigno.value, 10) === -1 ? -1 : 1,
+            naturaleza: selNaturaleza.value === 'H' ? 'H' : 'D',
+            saldo_2023: importes.saldo_2023,
+            saldo_2024: importes.saldo_2024,
+            debe_2025: importes.debe_2025 === null ? 0 : importes.debe_2025,
+            haber_2025: importes.haber_2025 === null ? 0 : importes.haber_2025
+        };
+
+        // La cuenta se inserta en orden alfabético, como el resto del
+        // catálogo, y el motor la suma en su línea desde el mismo momento.
+        appData.accounts.push(cuenta);
+        appData.accounts.sort((a, b) => String(a.cuenta).localeCompare(String(b.cuenta), 'es'));
+        saveData(appData);
+        panelCuenta = false;
+        captureWarnings = [`Cuenta ${id}. «${nombre}» agregada a la línea ${linea.etiqueta}.`];
+        loadModule('capture');
+    });
+
+    box.querySelector('#cancel-account').addEventListener('click', () => {
+        panelCuenta = false;
+        loadModule('capture');
+    });
+
+    return box;
+}
+
+/**
+ * Panel de administración de grupos: lista los grupos, permite agregar uno
+ * nuevo y borrar los que ya no se usan.
+ */
+function renderPanelGrupos() {
+    const box = document.createElement('div');
+    box.className = 'module';
+    const grupos = appData.grupos || [];
+
+    box.innerHTML = `
+        <h2>Grupos de cuentas</h2>
+        <p class="nota-formato">
+            El grupo clasifica las cuentas para el análisis horizontal y vertical. La <strong>línea por omisión</strong> es la partida
+            donde se suman las cuentas nuevas del grupo; si se deja vacía, se elige línea por cuenta.
+        </p>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>Id</th><th>Nombre</th><th>Clase</th><th>Línea por omisión</th><th>Cuentas</th><th></th></tr></thead>
+                <tbody>
+                    ${grupos.map(g => {
+                        const cuentas = appData.accounts.filter(a => a.grupo === g.id).length;
+                        const linea = g.linea ? lineaPorId(g.linea) : null;
+                        return `<tr>
+                            <td>${esc(g.id)}</td>
+                            <td>${esc(g.nombre)}</td>
+                            <td>${esc(g.clase)}</td>
+                            <td>${linea ? esc(linea.etiqueta) : '—'}</td>
+                            <td>${cuentas}</td>
+                            <td><button type="button" class="btn-borrar" data-borrar-grupo="${esc(g.id)}"
+                                title="Borrar el grupo ${esc(g.nombre)}" aria-label="Borrar el grupo ${esc(g.nombre)}">✕</button></td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+        <h3>Nuevo grupo</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="new-grupo-nombre">Nombre</label>
+                <input type="text" id="new-grupo-nombre" placeholder="Ej.: Inversiones a corto plazo" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="new-grupo-clase">Clase</label>
+                <select id="new-grupo-clase">
+                    <option value="activo">Activo</option>
+                    <option value="pasivo">Pasivo</option>
+                    <option value="capital">Capital</option>
+                    <option value="resultado">Resultado</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="new-grupo-linea">Línea por omisión</label>
+                <select id="new-grupo-linea">
+                    <option value="">— Sin línea por omisión —</option>
+                    ${opcionesLineas('todos')}
+                </select>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="add-group">Agregar grupo</button>
+        <button type="button" class="btn btn-secondary" id="cancel-groups">Cerrar</button>
+    `;
+
+    box.querySelectorAll('[data-borrar-grupo]').forEach(btn => {
+        btn.addEventListener('click', () => borrarGrupo(btn.dataset.borrarGrupo));
+    });
+
+    box.querySelector('#add-group').addEventListener('click', () => {
+        const nombre = box.querySelector('#new-grupo-nombre').value.trim();
+        if (!nombre) {
+            alert('Escribe el nombre del grupo.');
+            return;
+        }
+        const clase = box.querySelector('#new-grupo-clase').value;
+        const linea = box.querySelector('#new-grupo-linea').value || null;
+        const id = generarIdGrupo(nombre, appData.grupos || []);
+        appData.grupos = (appData.grupos || []).concat([{ id, nombre, clase, linea }]);
+        saveData(appData);
+        captureWarnings = [`Grupo «${nombre}» creado con el id ${id}.`];
+        loadModule('capture');
+    });
+
+    box.querySelector('#cancel-groups').addEventListener('click', () => {
+        panelGrupos = false;
+        loadModule('capture');
+    });
+
+    return box;
+}
+
+/**
+ * Borra una cuenta. La confirmación avisa de lo que desaparece: la cuenta
+ * sale de la captura y de los estados, y sus importes dejan de sumar.
+ */
+function borrarCuenta(id) {
+    const acc = appData.accounts.find(a => a.id === id);
+    if (!acc) return;
+    const linea = lineaPorId(acc.linea);
+    const tieneImportes = [acc.saldo_2023, acc.saldo_2024, acc.debe_2025, acc.haber_2025]
+        .some(v => aNumero(v, 0) !== 0);
+    const aviso = confirm(
+        `¿Borrar la cuenta ${acc.id}. «${acc.cuenta}»?\n\n` +
+        `Deja de aparecer en la captura y de sumar en ${linea.etiqueta}.` +
+        (tieneImportes ? '\n\nSus importes se borran también: el balance puede descuadrar.' : '')
+    );
+    if (!aviso) return;
+    appData.accounts = appData.accounts.filter(a => a.id !== id);
+    saveData(appData);
+    captureWarnings = [`Cuenta ${acc.id}. «${acc.cuenta}» borrada.`];
+    loadModule('capture');
+}
+
+/**
+ * Borra un grupo. Las cuentas que lo usaban se reasignan al grupo indicado:
+ * una cuenta sin grupo válido quedaría fuera de los estados.
+ */
+function borrarGrupo(id) {
+    const grupos = appData.grupos || [];
+    const grupo = grupos.find(g => g.id === id);
+    if (!grupo) return;
+    const candidatos = grupos.filter(g => g.id !== id);
+    const cuentas = appData.accounts.filter(a => a.grupo === id);
+
+    let destino = null;
+    if (cuentas.length > 0) {
+        if (candidatos.length === 0) {
+            alert('No se puede borrar el grupo: es el único que queda y tiene cuentas.');
+            return;
+        }
+        const respuesta = prompt(
+            `El grupo «${grupo.nombre}» tiene ${cuentas.length} cuenta(s).\n` +
+            `Indica el grupo al que se reasignan (${candidatos.map(g => g.id).join(', ')}):`,
+            candidatos[0].id
+        );
+        if (respuesta === null) return;          // cancelado
+        destino = candidatos.find(g => g.id === respuesta.trim());
+        if (!destino) {
+            alert('Ese grupo no existe. No se borró el grupo.');
+            return;
+        }
+    }
+
+    if (cuentas.length > 0) {
+        cuentas.forEach(a => { a.grupo = destino.id; });
+    }
+    appData.grupos = grupos.filter(g => g.id !== id);
+    saveData(appData);
+    captureWarnings = [`Grupo «${grupo.nombre}» borrado.` +
+        (cuentas.length > 0 ? ` Sus ${cuentas.length} cuenta(s) pasaron al grupo ${destino.id}.` : '')];
+    loadModule('capture');
 }
 
 /**
@@ -582,11 +957,12 @@ function saveCaptureData() {
  * pérdida: el formato Panamá es visual, no altera el dato almacenado.
  */
 function exportCSV() {
-    const cabecera = 'id,cuenta,grupo,naturaleza,saldo_2023,saldo_2024,debe_2025,haber_2025';
+    const cabecera = 'id,cuenta,grupo,linea,naturaleza,saldo_2023,saldo_2024,debe_2025,haber_2025';
     const filas = appData.accounts.map(a => [
         a.id,
         escaparCSV(a.cuenta),
         escaparCSV(a.grupo),
+        escaparCSV(a.linea),
         escaparCSV(a.naturaleza),
         a.saldo_2023 === null || a.saldo_2023 === undefined ? '' : aNumero(a.saldo_2023, 0),
         a.saldo_2024 === null || a.saldo_2024 === undefined ? '' : aNumero(a.saldo_2024, 0),
@@ -628,6 +1004,10 @@ function importCSV(event) {
         const s24Idx = headers.indexOf('saldo_2024');
         const debeIdx = headers.indexOf('debe_2025');
         const haberIdx = headers.indexOf('haber_2025');
+        const lineaIdx = headers.indexOf('linea');
+        const grupoIdx = headers.indexOf('grupo');
+        const nombreIdx = headers.indexOf('cuenta');
+        const natIdx = headers.indexOf('naturaleza');
 
         if (idIdx < 0 || debeIdx < 0 || haberIdx < 0) {
             alert('El CSV no tiene las columnas requeridas: id, debe_2025, haber_2025');
@@ -636,16 +1016,31 @@ function importCSV(event) {
 
         const errores = [];
         let actualizadas = 0;
+        let creadas = 0;
 
         for (let i = 1; i < filas.length; i++) {
             const cols = filas[i];
             const idTexto = (cols[idIdx] || '').trim();
             const id = parseInt(idTexto, 10);
-            const acc = appData.accounts.find(a => a.id === id);
+            let acc = appData.accounts.find(a => a.id === id);
 
+            // Una cuenta que no existe se crea: el archivo puede traer
+            // cuentas nuevas con su propio identificador.
             if (!acc) {
-                errores.push(`Fila ${i + 1}: el id «${idTexto}» no corresponde a ninguna de las 50 cuentas.`);
-                continue;
+                if (!esNumero(id) || id <= 0) {
+                    errores.push(`Fila ${i + 1}: el id «${idTexto}» no es un identificador válido.`);
+                    continue;
+                }
+                const lineaTexto = lineaIdx >= 0 ? (cols[lineaIdx] || '').trim() : '';
+                acc = normalizarCuenta({
+                    id,
+                    cuenta: nombreIdx >= 0 ? (cols[nombreIdx] || '').trim() : `Cuenta ${id}`,
+                    grupo: grupoIdx >= 0 ? (cols[grupoIdx] || '').trim() : 'sin_definir',
+                    linea: lineaTexto || 'sin_definir',
+                    naturaleza: natIdx >= 0 ? (cols[natIdx] || '').trim() : undefined
+                }, null);
+                appData.accounts.push(acc);
+                creadas++;
             }
 
             const leerColumna = (indice, etiqueta) => {
@@ -683,7 +1078,8 @@ function importCSV(event) {
 
         saveData(appData);
         loadModule('capture');
-        alert(`CSV importado correctamente: ${actualizadas} cuentas actualizadas.`);
+        alert(`CSV importado correctamente: ${actualizadas} cuentas actualizadas` +
+            (creadas > 0 ? ` y ${creadas} cuentas nuevas creadas.` : '.'));
     };
     reader.readAsText(file);
 }
@@ -749,16 +1145,26 @@ const BALANCE_FILAS = [
     ['fila', 'Retenidas al inicio', b => b.retenidasInicio],
     ['fila', 'Utilidad neta', b => b.incomeStatement.utilidadNeta],
     ['fila', 'Dividendos declarados', b => b.dividendosDeclarados],
-    ['total', 'Retenidas al cierre', b => b.retenidasCierre]
+    ['total', 'Retenidas al cierre', b => b.retenidasCierre],
+    ['diferencia', 'Diferencia (activos − pasivos y capital)', b => b.diferencia]
 ];
 
 // Fila del balance en la presentación comparativa: una columna por año.
-function filaBalanceComparativa(fila, bal24, bal25) {
+function filaBalanceComparativa(fila, balances) {
     const [tipo, texto, fn] = fila;
     if (tipo === 'seccion') {
-        return `<tr class="subtotal"><td colspan="3"><strong>${texto}</strong></td></tr>`;
+        return `<tr class="subtotal"><td colspan="${balances.length + 1}"><strong>${texto}</strong></td></tr>`;
     }
-    return `<tr class="${tipo}"><td>${texto}</td><td>${fmtMoney(fn(bal24))}</td><td>${fmtMoney(fn(bal25))}</td></tr>`;
+    if (tipo === 'diferencia') {
+        const celdas = balances.map(b => {
+            const dif = fn(b.bal);
+            const ok = Math.abs(dif) <= 0.005;
+            return `<td class="${ok ? 'control-ok' : 'control-error'}">${ok ? '✓ Cuadra' : `✕ ${fmtMoney(dif)}`}</td>`;
+        }).join('');
+        return `<tr class="diferencia"><td><strong>${texto}</strong></td>${celdas}</tr>`;
+    }
+    const celdas = balances.map(b => `<td>${fmtMoney(fn(b.bal))}</td>`).join('');
+    return `<tr class="${tipo}"><td>${texto}</td>${celdas}</tr>`;
 }
 
 // Fila del balance en la presentación por años: una sola columna de importe.
@@ -767,12 +1173,40 @@ function filaBalanceAnio(fila, bal) {
     if (tipo === 'seccion') {
         return `<tr class="subtotal"><td colspan="2"><strong>${texto}</strong></td></tr>`;
     }
+    if (tipo === 'diferencia') {
+        const dif = fn(bal);
+        const ok = Math.abs(dif) <= 0.005;
+        return `<tr class="diferencia"><td><strong>${texto}</strong></td>
+            <td class="${ok ? 'control-ok' : 'control-error'}">${ok ? '✓ Cuadra' : `✕ ${fmtMoney(dif)}`}</td></tr>`;
+    }
     return `<tr class="${tipo}"><td>${texto}</td><td>${fmtMoney(fn(bal))}</td></tr>`;
 }
 
+/**
+ * Control de cuadre del balance: por cada año, si los activos igualan a los
+ * pasivos más el capital y, cuando no cuadran, en cuánto se descuadran.
+ */
+function controlCuadre(balances) {
+    const lista = balances.map(({ year, bal }) => {
+        const dif = bal.diferencia;
+        const ok = Math.abs(dif) <= 0.005;
+        return `<li class="control control--${ok ? 'ok' : 'error'}">
+            <span class="control__icono">${ok ? '✓' : '✕'}</span>
+            <span><strong>Balance ${year} ${ok ? 'cuadrado' : `descuadrado en ${fmtMoney(dif)}`}.</strong>
+            Activos ${fmtMoney(bal.totalActivos)} ${ok ? '=' : '≠'} pasivos y capital ${fmtMoney(bal.totalPasivosCapital)}.</span>
+        </li>`;
+    }).join('');
+    return `
+        <div class="card">
+            <h3>Control de cuadre</h3>
+            <ul class="lista-control">${lista}</ul>
+            <p class="nota-formato">Un balance cuadra cuando el total de activos es igual al total de pasivos más el capital contable. La diferencia se mide al centavo.</p>
+        </div>`;
+}
+
 function renderBalance(container) {
-    const bal24 = calcBalance(appData.accounts, appData.params, 2024);
-    const bal25 = calcBalance(appData.accounts, appData.params, 2025);
+    const anios = balanceAnios.slice().sort((a, b) => a - b);
+    const balances = anios.map(year => ({ year, bal: calcBalance(appData.accounts, appData.params, year) }));
     const comparativo = balanceVista === 'comparativo';
 
     const div = createModuleHeader(comparativo
@@ -788,11 +1222,20 @@ function renderBalance(container) {
             <span class="filter-label">Presentación</span>
             <div class="filter-pills">
                 <button type="button" class="filter-pill${comparativo ? ' active' : ''}" data-vista="comparativo">
-                    Comparativo<span class="pill-count">2024 · 2025</span>
+                    Comparativo<span class="pill-count">${anios.length > 1 ? anios.join(' · ') : anios[0]}</span>
                 </button>
                 <button type="button" class="filter-pill${!comparativo ? ' active' : ''}" data-vista="anios">
-                    Un balance por año<span class="pill-count">2</span>
+                    Un balance por año<span class="pill-count">${anios.length}</span>
                 </button>
+            </div>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Ejercicios</span>
+            <div class="filter-pills">
+                ${ANIOS_DISPONIBLES.map(year => `
+                    <button type="button" class="filter-pill${anios.includes(year) ? ' active' : ''}" data-anio="${year}"
+                        aria-pressed="${anios.includes(year)}">${year}</button>`).join('')}
+                <button type="button" class="filter-pill${anios.length === ANIOS_DISPONIBLES.length ? ' active' : ''}" data-anios="todos">Todos</button>
             </div>
         </div>
     `;
@@ -804,15 +1247,41 @@ function renderBalance(container) {
             loadModule('balance');
         });
     });
+    filterBar.querySelectorAll('[data-anio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const year = parseInt(btn.dataset.anio, 10);
+            if (balanceAnios.includes(year)) {
+                // No se puede dejar el balance sin ningún año.
+                if (balanceAnios.length === 1) return;
+                balanceAnios = balanceAnios.filter(y => y !== year);
+            } else {
+                balanceAnios = balanceAnios.concat([year]).sort((a, b) => a - b);
+            }
+            loadModule('balance');
+        });
+    });
+    const btnTodos = filterBar.querySelector('[data-anios="todos"]');
+    if (btnTodos) {
+        btnTodos.addEventListener('click', () => {
+            balanceAnios = ANIOS_DISPONIBLES.slice();
+            loadModule('balance');
+        });
+    }
+
+    // ── Control de cuadre ────────────────────────────────────────────────
+    const control = document.createElement('div');
+    control.className = 'grid-2';
+    control.innerHTML = controlCuadre(balances);
+    div.appendChild(control);
 
     if (comparativo) {
         const table = document.createElement('div');
         table.className = 'table-responsive';
         table.innerHTML = `
             <table>
-                <thead><tr><th>Partida</th><th>2024</th><th>2025</th></tr></thead>
+                <thead><tr><th>Partida</th>${anios.map(y => `<th>${y}</th>`).join('')}</tr></thead>
                 <tbody>
-                    ${BALANCE_FILAS.map(fila => filaBalanceComparativa(fila, bal24, bal25)).join('')}
+                    ${BALANCE_FILAS.map(fila => filaBalanceComparativa(fila, balances)).join('')}
                 </tbody>
             </table>
         `;
@@ -820,10 +1289,7 @@ function renderBalance(container) {
     } else {
         const grid = document.createElement('div');
         grid.className = 'balance-years';
-        grid.innerHTML = [
-            { year: 2024, bal: bal24 },
-            { year: 2025, bal: bal25 }
-        ].map(({ year, bal }) => `
+        grid.innerHTML = balances.map(({ year, bal }) => `
             <section class="balance-year">
                 <header class="balance-year__head">
                     <span>Balance general</span>

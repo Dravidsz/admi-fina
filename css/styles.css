@@ -1120,3 +1120,84 @@ input.input-error:focus {
 .lista-control .control--error .control__icono {
     color: var(--danger);
 }
+
+/* =========================================================================
+   Administración de cuentas y grupos
+   =========================================================================
+   Botón de borrado de una fila del catálogo y renglón del balance que
+   informa si el ejercicio cuadra.
+   ========================================================================= */
+
+.btn-borrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-borrar:hover {
+    background: var(--danger-bg);
+    border-color: var(--danger);
+    color: var(--danger-ink);
+}
+
+.btn-borrar:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--brand-tint);
+}
+
+select {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-family: inherit;
+}
+
+select:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-tint);
+}
+
+/* Renglón de control del balance: dice si el ejercicio cuadra. */
+tr.diferencia td {
+    border-top: 2px solid var(--border);
+    font-weight: 600;
+}
+
+td.control-ok {
+    color: var(--success-ink);
+    font-weight: 600;
+}
+
+td.control-error {
+    color: var(--danger-ink);
+    font-weight: 700;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+

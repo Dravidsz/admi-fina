@@ -20,6 +20,16 @@
 function getAccountValue(accounts, id, year) {
     const acc = accounts.find(a => a.id === id);
     if (!acc) return 0;
+    return valorCuenta(acc, year);
+}
+
+/**
+ * Importe de una cuenta (no de su id) en su lado natural para el año.
+ * En 2023 y 2024 el importe es el saldo de cierre; en 2025 es el movimiento
+ * del lado natural de la cuenta (Debe si es de naturaleza D, Haber si es H).
+ */
+function valorCuenta(acc, year) {
+    if (!acc) return 0;
     if (year === 2023) return aNumero(acc.saldo_2023, 0);
     if (year === 2024) return aNumero(acc.saldo_2024, 0);
     if (year === 2025) {
@@ -29,29 +39,52 @@ function getAccountValue(accounts, id, year) {
     return 0;
 }
 
+/**
+ * Suma de una línea de los estados financieros.
+ *
+ * Toda cuenta sabe en qué línea se suma (acc.linea) y con qué signo
+ * (acc.signo). Sumar por línea es lo que permite que una cuenta agregada
+ * por el usuario entre sola en el estado que le corresponde: el motor no
+ * conoce ids sueltos, conoce líneas.
+ */
+function sumaLinea(accounts, lineaId, year) {
+    return accounts.reduce((suma, acc) => {
+        if (!acc || acc.linea !== lineaId) return suma;
+        return suma + (acc.signo === -1 ? -1 : 1) * valorCuenta(acc, year);
+    }, 0);
+}
+
+/**
+ * Cuentas que suman en una línea, en el orden en que están registradas.
+ * Se usa para detallar los gastos de operación del estado de resultados.
+ */
+function cuentasDeLinea(accounts, lineaId) {
+    return accounts.filter(acc => acc && acc.linea === lineaId);
+}
+
 /* ── Estado de resultados ─────────────────────────────────────────────── */
 
 function calcIncomeStatement(accounts, params, year) {
-    // Una sola lectura por año. En 2023 el caso no aporta movimientos de
+    // Una sola lectura por línea. En 2023 el caso no aporta movimientos de
     // resultados: todas las cuentas de resultado devuelven cero y el estado
     // de resultados de 2023 queda vacío, sin arrastre de 2025.
-    const leer = id => getAccountValue(accounts, id, year);
+    const leer = linea => sumaLinea(accounts, linea, year);
 
-    const ventasBrutas = leer(50);
-    const devoluciones = leer(13);
-    const costoMateriales = leer(8);
-    const manoObra = leer(34);
-    const cif = leer(9);
-    const ingresosFinancieros = leer(29);
-    const intereses = leer(25);
-    const perdidasExtra = leer(39);
+    const ventasBrutas = leer('r_ventas');
+    const devoluciones = leer('r_devoluciones');
+    const costoMateriales = leer('r_costo_materiales');
+    const manoObra = leer('r_mano_obra');
+    const cif = leer('r_cif');
+    const ingresosFinancieros = leer('r_ingresos_financieros');
+    const intereses = leer('r_intereses');
+    const perdidasExtra = leer('r_perdidas_extra');
 
     const ventasNetas = ventasBrutas - devoluciones;
-    const costoVentas = costoMateriales + manoObra + cif;
+    const costoVentas = costoMateriales + manoObra + cif + leer('r_costo_ventas');
 
     let gastosOperativos = 0;
-    GASTOS_OPERATIVOS_IDS.forEach(id => {
-        gastosOperativos += leer(id);
+    LINEAS_GASTOS_OPERATIVOS.forEach(linea => {
+        gastosOperativos += leer(linea);
     });
 
     const utilidadBruta = ventasNetas - costoVentas;
@@ -75,11 +108,12 @@ function calcIncomeStatement(accounts, params, year) {
         costoVentas,
         utilidadBruta,
         gastosOperativos,
-        detalleGastos: GASTOS_OPERATIVOS_IDS.map(id => ({
-            id,
-            nombre: accounts.find(a => a.id === id).cuenta,
-            valor: getAccountValue(accounts, id, year)
-        })),
+        detalleGastos: LINEAS_GASTOS_OPERATIVOS.reduce((lista, linea) => {
+            cuentasDeLinea(accounts, linea).forEach(acc => {
+                lista.push({ id: acc.id, nombre: acc.cuenta, valor: valorCuenta(acc, year) });
+            });
+            return lista;
+        }, []).sort((a, b) => a.id - b.id),
         uaii,
         ingresosFinancieros,
         intereses,
@@ -97,46 +131,51 @@ function calcIncomeStatement(accounts, params, year) {
 function calcBalance(accounts, params, year) {
     const income = calcIncomeStatement(accounts, params, year);
 
-    const caja = getAccountValue(accounts, 5, year);
-    const valoresNegociables = getAccountValue(accounts, 49, year);
-    const cxcBrutas = getAccountValue(accounts, 10, year);
-    const estimacionCxc = getAccountValue(accounts, 19, year);
+    // El balance se arma por líneas: cada partida suma las cuentas que la
+    // declaran. Una cuenta nueva aparece en el estado en cuanto se le
+    // asigna su línea, sin que el motor necesite conocerla por id.
+    const L = linea => sumaLinea(accounts, linea, year);
+
+    const caja = L('caja');
+    const valoresNegociables = L('valores_negociables');
+    const cxcBrutas = L('cxc');
+    const estimacionCxc = -L('estimacion_cxc');        // magnitud positiva de la correctora
     const cxcNetas = cxcBrutas - estimacionCxc;
-    const inventarioTotal = getAccountValue(accounts, 30, year) + getAccountValue(accounts, 31, year) + getAccountValue(accounts, 32, year);
-    const pagosAnticipados = getAccountValue(accounts, 24, year);
+    const inventarioTotal = L('inventario');
+    const pagosAnticipados = L('anticipados');
     const activoCirculante = caja + valoresNegociables + cxcNetas + inventarioTotal + pagosAnticipados;
 
-    const terrenos = getAccountValue(accounts, 47, year);
-    const edificios = getAccountValue(accounts, 17, year);
-    const maquinaria = getAccountValue(accounts, 36, year);
-    const equipoTransporte = getAccountValue(accounts, 18, year);
-    const mobiliario = getAccountValue(accounts, 37, year);
-    const activoFijoBruto = terrenos + edificios + maquinaria + equipoTransporte + mobiliario;
-    const depreciacionAcumulada = getAccountValue(accounts, 12, year);
+    const terrenos = L('terrenos');
+    const edificios = L('edificios');
+    const maquinaria = L('maquinaria');
+    const equipoTransporte = L('equipo_transporte');
+    const mobiliario = L('mobiliario');
+    const activoFijoBruto = terrenos + edificios + maquinaria + equipoTransporte + mobiliario + L('activo_fijo');
+    const depreciacionAcumulada = -L('depreciacion_acumulada');   // magnitud positiva
     const activoFijoNeto = activoFijoBruto - depreciacionAcumulada;
 
-    const intangiblesBruto = getAccountValue(accounts, 1, year);
-    const amortAcumulada = getAccountValue(accounts, 2, year);
-    const inversionesLargoPlazo = getAccountValue(accounts, 33, year);
+    const intangiblesBruto = L('intangibles');
+    const amortAcumulada = -L('amortizacion_acumulada');           // magnitud positiva
+    const inversionesLargoPlazo = L('inversiones');
     const otrosActivosNetos = intangiblesBruto - amortAcumulada + inversionesLargoPlazo;
 
     const totalActivos = activoCirculante + activoFijoNeto + otrosActivosNetos;
 
-    const proveedores = getAccountValue(accounts, 11, year);
-    const documentosPagar = getAccountValue(accounts, 16, year);
-    const gastosAcumulados = getAccountValue(accounts, 23, year);
-    const isrPorPagar = getAccountValue(accounts, 28, year);
-    const porcionCorrienteDeuda = getAccountValue(accounts, 40, year);
-    const dividendosPorPagar = getAccountValue(accounts, 15, year);
+    const proveedores = L('proveedores');
+    const documentosPagar = L('documentos_pagar');
+    const gastosAcumulados = L('gastos_acumulados');
+    const isrPorPagar = L('isr_por_pagar');
+    const porcionCorrienteDeuda = L('porcion_corriente');
+    const dividendosPorPagar = L('dividendos_por_pagar');
     const pasivoCirculante = proveedores + documentosPagar + gastosAcumulados + isrPorPagar + porcionCorrienteDeuda + dividendosPorPagar;
 
-    const prestamoLargo = getAccountValue(accounts, 41, year);
-    const bonos = getAccountValue(accounts, 4, year);
+    const prestamoLargo = L('prestamo_largo');
+    const bonos = L('bonos');
     const pasivoLargoPlazo = prestamoLargo + bonos;
     const totalPasivos = pasivoCirculante + pasivoLargoPlazo;
 
-    const capitalComun = getAccountValue(accounts, 6, year);
-    const capitalPagadoExceso = getAccountValue(accounts, 7, year);
+    const capitalComun = L('capital_comun');
+    const capitalPagadoExceso = L('capital_exceso');
 
     let retenidasInicio, dividendosDeclarados, retenidasCierre;
     if (year === 2023) {
@@ -146,14 +185,10 @@ function calcBalance(accounts, params, year) {
         // saldo de apertura es desconocido (el caso empieza en 2023).
         retenidasInicio = null;
         dividendosDeclarados = 0;
-        retenidasCierre = getAccountValue(accounts, 48, 2023);
-    } else if (year === 2024) {
-        retenidasInicio = getAccountValue(accounts, 48, 2023);
-        dividendosDeclarados = getAccountValue(accounts, 14, 2024);
-        retenidasCierre = retenidasInicio + income.utilidadNeta - dividendosDeclarados;
+        retenidasCierre = L('retenidas');
     } else {
-        retenidasInicio = getAccountValue(accounts, 48, 2024);
-        dividendosDeclarados = getAccountValue(accounts, 14, 2025);
+        retenidasInicio = sumaLinea(accounts, 'retenidas', year - 1);
+        dividendosDeclarados = L('r_dividendos');
         retenidasCierre = retenidasInicio + income.utilidadNeta - dividendosDeclarados;
     }
 
@@ -184,8 +219,8 @@ function calcCashFlow(accounts, params) {
     const balance2025 = calcBalance(accounts, params, 2025);
 
     function opFlow(year, income, balPrev, balCurr) {
-        const dep = getAccountValue(accounts, 22, year);
-        const amort = getAccountValue(accounts, 21, year);
+        const dep = sumaLinea(accounts, 'r_depreciacion', year);
+        const amort = sumaLinea(accounts, 'r_amortizacion', year);
         const deltaCartera = balCurr.cxcNetas - balPrev.cxcNetas;
         const deltaInventario = balCurr.inventarioTotal - balPrev.inventarioTotal;
         const deltaAnticipados = balCurr.pagosAnticipados - balPrev.pagosAnticipados;
@@ -242,7 +277,7 @@ function calcCashFlow(accounts, params) {
         const deltaPorcion = balCurr.porcionCorrienteDeuda - balPrev.porcionCorrienteDeuda;
         const deltaPrestamoLargo = balCurr.prestamoLargo - balPrev.prestamoLargo;
         const deltaBonos = balCurr.bonos - balPrev.bonos;
-        const dividendosDeclarados = getAccountValue(accounts, 14, year);
+        const dividendosDeclarados = sumaLinea(accounts, 'r_dividendos', year);
         const divPorPagarInicio = balPrev.dividendosPorPagar;
         const divPorPagarFin = balCurr.dividendosPorPagar;
         const dividendosPagados = dividendosDeclarados + divPorPagarInicio - divPorPagarFin;
@@ -260,23 +295,27 @@ function calcCashFlow(accounts, params) {
         };
     }
 
+    // El balance de 2023 es la base de comparación: se calcula con el mismo
+    // motor que los años siguientes, de modo que una cuenta agregada por el
+    // usuario también entra en la variación del flujo.
+    const bal2023 = calcBalance(accounts, params, 2023);
     const base2023 = {
-        cxcNetas: getAccountValue(accounts, 10, 2023) - getAccountValue(accounts, 19, 2023),
-        inventarioTotal: getAccountValue(accounts, 30, 2023) + getAccountValue(accounts, 31, 2023) + getAccountValue(accounts, 32, 2023),
-        pagosAnticipados: getAccountValue(accounts, 24, 2023),
-        proveedores: getAccountValue(accounts, 11, 2023),
-        gastosAcumulados: getAccountValue(accounts, 23, 2023),
-        isrPorPagar: getAccountValue(accounts, 28, 2023),
-        activoFijoBruto: getAccountValue(accounts, 47, 2023) + getAccountValue(accounts, 17, 2023) + getAccountValue(accounts, 36, 2023) + getAccountValue(accounts, 18, 2023) + getAccountValue(accounts, 37, 2023),
-        intangiblesBruto: getAccountValue(accounts, 1, 2023),
-        valoresNegociables: getAccountValue(accounts, 49, 2023),
-        inversionesLargoPlazo: getAccountValue(accounts, 33, 2023),
-        documentosPagar: getAccountValue(accounts, 16, 2023),
-        porcionCorrienteDeuda: getAccountValue(accounts, 40, 2023),
-        prestamoLargo: getAccountValue(accounts, 41, 2023),
-        bonos: getAccountValue(accounts, 4, 2023),
-        dividendosPorPagar: getAccountValue(accounts, 15, 2023),
-        caja: getAccountValue(accounts, 5, 2023)
+        cxcNetas: bal2023.cxcNetas,
+        inventarioTotal: bal2023.inventarioTotal,
+        pagosAnticipados: bal2023.pagosAnticipados,
+        proveedores: bal2023.proveedores,
+        gastosAcumulados: bal2023.gastosAcumulados,
+        isrPorPagar: bal2023.isrPorPagar,
+        activoFijoBruto: bal2023.activoFijoBruto,
+        intangiblesBruto: bal2023.intangiblesBruto,
+        valoresNegociables: bal2023.valoresNegociables,
+        inversionesLargoPlazo: bal2023.inversionesLargoPlazo,
+        documentosPagar: bal2023.documentosPagar,
+        porcionCorrienteDeuda: bal2023.porcionCorrienteDeuda,
+        prestamoLargo: bal2023.prestamoLargo,
+        bonos: bal2023.bonos,
+        dividendosPorPagar: bal2023.dividendosPorPagar,
+        caja: bal2023.caja
     };
 
     function cerrarYear(op, inv, fin, cajaInicio, cajaFin) {
@@ -460,8 +499,8 @@ function calcIndicators(accounts, params) {
     const tasaIsr = aNumero(params.isr, 0);
 
     // a. Escudo fiscal
-    const dep2025 = getAccountValue(accounts, 22, 2025);
-    const amort2025 = getAccountValue(accounts, 21, 2025);
+    const dep2025 = sumaLinea(accounts, 'r_depreciacion', 2025);
+    const amort2025 = sumaLinea(accounts, 'r_amortizacion', 2025);
     const escudoDep = dep2025 * tasaIsr;
     const escudoAmort = amort2025 * tasaIsr;
     const escudoTotal = escudoDep + escudoAmort;
@@ -477,8 +516,8 @@ function calcIndicators(accounts, params) {
     const valorLibro2025 = divisionSegura(balance2025.capitalContable, acciones, 'acciones comunes en cero');
     const upa2024 = divisionSegura(income2024.utilidadNeta, acciones, 'acciones comunes en cero');
     const upa2025 = divisionSegura(income2025.utilidadNeta, acciones, 'acciones comunes en cero');
-    const divPorAccion2024 = divisionSegura(getAccountValue(accounts, 14, 2024), acciones, 'acciones comunes en cero');
-    const divPorAccion2025 = divisionSegura(getAccountValue(accounts, 14, 2025), acciones, 'acciones comunes en cero');
+    const divPorAccion2024 = divisionSegura(sumaLinea(accounts, 'r_dividendos', 2024), acciones, 'acciones comunes en cero');
+    const divPorAccion2025 = divisionSegura(sumaLinea(accounts, 'r_dividendos', 2025), acciones, 'acciones comunes en cero');
 
     // El precio de mercado es opcional: se omite cuando no hay dato.
     const precio2024 = aNumero(params.precio_mercado_2024, null);
@@ -651,19 +690,23 @@ function calcHorizontalVertical(accounts, params) {
     const filas = [];
     accounts.forEach(acc => {
         const id = acc.id;
-        const signo = CUENTAS_EN_NEGATIVO.has(id) ? -1 : 1;
-        // La cuenta 48 guarda el saldo de apertura de 2025: en el análisis
-        // horizontal se muestra el saldo de cierre, como en el balance.
-        const valor = year => (id === 48 && year === 2025)
+        const linea = lineaPorId(acc.linea);
+        // El signo del estado: las correctoras y las acumuladoras restan por
+        // su propio signo, y las deducciones del resultado restan por la
+        // línea a la que pertenecen.
+        const signo = (acc.signo === -1 ? -1 : 1) * (linea.resta ? -1 : 1);
+        // La línea de utilidades retenidas guarda el saldo de apertura de
+        // 2025: en el análisis horizontal se muestra el saldo de cierre.
+        const valor = year => (acc.linea === 'retenidas' && year === 2025)
             ? bal25.retenidasCierre
-            : signo * getAccountValue(accounts, id, year);
+            : signo * valorCuenta(acc, year);
         const v24 = valor(2024);
         const v25 = valor(2025);
         const delta = v25 - v24;
         // El cambio porcentual conserva el signo del estado: en una cuenta
         // correctora, un aumento de la magnitud aparece como crecimiento.
         const pctCambio = (esNumero(v24) && v24 !== 0) ? (delta / v24) * 100 : null;
-        const esResultado = CUENTAS_RESULTADO_IDS.has(id);
+        const esResultado = linea.tipo === 'resultado';
         const base24 = esResultado ? inc24.ventasNetas : bal24.totalActivos;
         const base25 = esResultado ? inc25.ventasNetas : bal25.totalActivos;
 
@@ -671,6 +714,7 @@ function calcHorizontalVertical(accounts, params) {
             id,
             cuenta: acc.cuenta,
             grupo: acc.grupo,
+            linea: acc.linea,
             naturaleza: acc.naturaleza,
             tipo: esResultado ? 'resultado' : 'balance',
             v24,
@@ -720,7 +764,12 @@ function validate(accounts, params) {
         .filter(d => d.diferencia > 0.005);
 
     const income2025 = calcIncomeStatement(accounts, params, 2025);
-    const isrDiff = Math.abs(income2025.isr - getAccountValue(accounts, 27, 2025));
+    const isrCapturado = sumaLinea(accounts, 'r_isr', 2025);
+    const isrDiff = Math.abs(income2025.isr - isrCapturado);
+
+    // Cuentas sin línea: existen en la captura pero no suman en ningún
+    // estado. Es el aviso que evita que un importe «desaparezca».
+    const sinLinea = accounts.filter(a => !a.linea || a.linea === 'sin_definir');
 
     const indicators = calcIndicators(accounts, params);
     const ventasDiff = Math.abs(indicators.ventasProducto.diff);
@@ -739,7 +788,11 @@ function validate(accounts, params) {
         const detalle = base2023.diferencias.map(d => `${d.concepto}: ${fmtMoney(d.calculado)} (esperado ${fmtMoney(d.esperado)})`).join('; ');
         alerts.push({ type: 'warning', message: `La base 2023 ya no coincide con los controles de carga del caso — ${detalle}` });
     }
-    if (isrDiff > 0.005) alerts.push({ type: 'warning', message: `ISR calculado (${fmtMoney(income2025.isr)}) difiere de cuenta 27 (${fmtMoney(getAccountValue(accounts, 27, 2025))}). Diferencia: ${fmtMoney(isrDiff)}` });
+    if (isrDiff > 0.005) alerts.push({ type: 'warning', message: `ISR calculado (${fmtMoney(income2025.isr)}) difiere del ISR capturado (${fmtMoney(isrCapturado)}). Diferencia: ${fmtMoney(isrDiff)}` });
+    if (sinLinea.length > 0) {
+        const detalle = sinLinea.map(a => `${a.id}. ${a.cuenta}`).join(', ');
+        alerts.push({ type: 'warning', message: `${sinLinea.length === 1 ? 'La cuenta' : 'Las cuentas'} ${detalle} no tiene línea asignada: sus importes no suman en ningún estado.` });
+    }
     if (ventasDiff > 0.005) alerts.push({ type: 'warning', message: `Ventas por producto (${fmtMoney(indicators.ventasProducto.total)}) difieren de ventas brutas (${fmtMoney(income2025.ventasBrutas)}). Diferencia: ${fmtMoney(ventasDiff)}` });
     if (caja2025.diferencia > 0.005) alerts.push({ type: 'danger', message: `Caja 2025 descuadrada: caja inicial ${fmtMoney(cashflow[2025].cajaInicio)} + variación ${fmtMoney(cashflow[2025].variacion)} = ${fmtMoney(caja2025.esperado)}, pero la balanza reporta ${fmtMoney(caja2025.capturado)}. Diferencia: ${fmtMoney(caja2025.diferencia)}` });
     if (caja2024.diferencia > 0.005) alerts.push({ type: 'danger', message: `Caja 2024 descuadrada: caja inicial ${fmtMoney(cashflow[2024].cajaInicio)} + variación ${fmtMoney(cashflow[2024].variacion)} = ${fmtMoney(caja2024.esperado)}, pero la balanza reporta ${fmtMoney(caja2024.capturado)}. Diferencia: ${fmtMoney(caja2024.diferencia)}` });
@@ -756,6 +809,7 @@ function validate(accounts, params) {
         isrDiff, ventasDiff, cajaDiff,
         caja2024, caja2025,
         base2023,
+        sinLinea,
         alerts
     };
 }
@@ -833,7 +887,7 @@ function sugerirContrapartidas(accounts, params, validacion, edicion) {
                 tipo: 'warning',
                 titulo: `Cuenta 27 desactualizada en ${fmtMoney(validacion.isrDiff)}`,
                 causa: `El ISR calculado es ${fmtMoney(inc.isr)}. La cuenta 27 debe llevar ese importe.`,
-                pasos: [paso(27, inc.isr - getAccountValue(accounts, 27, 2025), 'pendiente')]
+                pasos: [paso(27, inc.isr - sumaLinea(accounts, 'r_isr', 2025), 'pendiente')]
             });
         }
         if (validacion.cajaDiff > 0.005) {
@@ -915,7 +969,7 @@ function sugerirContrapartidas(accounts, params, validacion, edicion) {
     } else if (clase === 'control') {
         // La cuenta 27 es un control: su importe es el ISR calculado.
         const nuevo = inc.isr;
-        const ajuste = nuevo - getAccountValue(accounts, 27, 2025);
+        const ajuste = nuevo - sumaLinea(accounts, 'r_isr', 2025);
         pasos.push(paso(27, ajuste, 'pendiente', `Fija el ISR del periodo en ${fmtMoney(nuevo)}`));
         pasos.push(paso(28, ajuste, 'pendiente'));
     } else if (clase === 'retenidas') {
