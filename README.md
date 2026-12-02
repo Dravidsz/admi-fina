@@ -111,29 +111,39 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 ├── tools/
 │   └── extract-design.py  # Extractor de sistema visual desde una imagen
 ├── test/
-│   ├── engine.test.js  # Pruebas del motor de cálculo
-│   ├── format.test.js  # Pruebas del formato numérico y del parser
-│   └── ui.test.js      # Pruebas básicas de interfaz
+│   ├── engine.test.js   # Pruebas del motor de cálculo
+│   ├── format.test.js   # Pruebas del formato numérico y del parser
+│   ├── ui.test.js       # Pruebas básicas de interfaz
+│   └── captura.test.js  # Editar, guardar y recalcular, de punta a punta
 └── README.md
 ```
 
 ## Módulos
 
-1. **Captura y validación**: edición de los 50 saldos de la balanza y parámetros; alertas de descuadre.
+1. **Captura y validación**: edición de los 50 saldos de la balanza y parámetros; alertas de descuadre y asistente de contrapartida.
 2. **Estado de resultados**: del cierre 2024 y 2025 con utilidad por acción.
 3. **Balance comparativo**: activos, pasivos, capital y conciliación de retenidas. El filtro de presentación decide si los dos ejercicios van **juntos en una tabla comparativa** o **separados en un balance por año**.
 4. **Flujo de efectivo**: método indirecto, operación, inversión, financiamiento y flujo libre.
 5. **Razones y Du Pont**: 13 razones financieras con semáforo y descomposición Du Pont.
-6. **Análisis horizontal y vertical**: variaciones absolutas, porcentuales y dos gráficos.
+6. **Análisis horizontal y vertical**: variaciones absolutas, porcentuales y dos gráficos, con el detalle de las 50 cuentas.
 7. **Indicadores complementarios**: escudo fiscal, costo después de ISR, P/U, ventas por producto, utilidad vs. flujo, Du Pont y costo del crédito.
 8. **Preguntas de análisis**: las siete consignas del parcial (4.1 y 4.2) respondidas con las cifras del aplicativo.
+
+### Flujo de la captura
+
+1. Se escribe el importe en la tabla (acepta `1,234.56`, `1.234,56`, `$1,234.56` y `(1,234.56)` para negativos).
+2. **Guardar cambios** persiste el dato como número y reconstruye todos los módulos.
+3. Si las cifras dejan de cuadrar, el **asistente de descuadre** propone la cadena exacta de contrapartida —qué cuenta, en qué lado y por cuánto— y una barra rojo/ámbar acompaña al módulo activo.
+4. Si se sale del módulo con cambios sin guardar, la aplicación pregunta antes de descartarlos.
 
 ## Pruebas
 
 ```bash
 npm install
-npm test        # Motor de cálculo y formato numérico
-npm run test-ui # Interfaz con jsdom (requiere el servidor activo)
+npm test              # Motor de cálculo y formato numérico
+npm run test-ui       # Interfaz con jsdom (requiere el servidor activo)
+npm run test-captura  # Captura: editar, guardar y recalcular (requiere el servidor)
+npm run test-all      # Todas las suites
 ```
 
 `npm run test-ui` carga la aplicación en un navegador sin cabeza, por lo que

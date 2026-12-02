@@ -111,6 +111,16 @@ function renderMenu() {
 }
 
 function loadModule(moduleName) {
+    // Si se sale de la captura con cambios sin guardar, se ofrece guardarlos:
+    // de lo contrario el trabajo se perdería al reconstruir el módulo.
+    if (currentModule === 'capture' && moduleName !== 'capture' && hayCambiosSinGuardar()) {
+        const guardar = confirm(
+            'Hay cambios sin guardar en la captura. Si sales del módulo ahora se perderán.\n\n' +
+            '¿Guardar los cambios antes de continuar?'
+        );
+        if (guardar && !saveCaptureData()) return;   // no se pudo guardar: se queda en la captura
+    }
+
     currentModule = moduleName;
     document.querySelectorAll('#main-menu button').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.module === moduleName);
@@ -129,6 +139,89 @@ function loadModule(moduleName) {
         case 'indicators': renderIndicators(app); break;
         case 'questions': renderQuestions(app); break;
     }
+
+    // El módulo de captura ya muestra las alertas completas: en los demás
+    // se muestra una barra resumen para que el descuadre no pase inadvertido
+    // al mirar el balance, el flujo o las razones.
+    if (moduleName !== 'capture') renderBannerDescuadre(app);
+}
+
+/**
+ * ¿Hay cambios sin guardar en el formulario de captura?
+ * Compara cada campo con el valor guardado, incluidos los parámetros.
+ */
+function hayCambiosSinGuardar() {
+    const campos = document.querySelectorAll('#accounts-body input');
+    for (const input of campos) {
+        const id = parseInt(input.dataset.id, 10);
+        const year = parseInt(input.dataset.year, 10);
+        const side = input.dataset.side;
+        const acc = appData.accounts.find(a => a.id === id);
+        if (!acc) continue;
+        const parsed = parseNumero(input.value);
+        // Un importe ilegible es, en sí mismo, un cambio pendiente.
+        if (!parsed.valido) return true;
+        const guardado = year === 2023 ? acc.saldo_2023
+            : year === 2024 ? acc.saldo_2024
+            : side === 'debe' ? acc.debe_2025 : acc.haber_2025;
+        const valorGuardado = (guardado === null || guardado === undefined) ? 0 : guardado;
+        const valorNuevo = parsed.valor === null ? 0 : parsed.valor;
+        if (Math.abs(valorNuevo - valorGuardado) > 0.005) return true;
+    }
+
+    // Parámetros: cualquier diferencia con lo guardado cuenta como cambio.
+    // El getter devuelve el valor tal como se muestra en el campo (el ISR
+    // se captura en porcentaje y no como fracción).
+    const params = [
+        ['param-acciones', () => aNumero(appData.params.acciones, 0)],
+        ['param-dias', () => aNumero(appData.params.dias_comerciales, 0)],
+        ['param-valor-nominal', () => aNumero(appData.params.valor_nominal, 0)],
+        ['param-isr', () => aNumero(appData.params.isr, 0) * 100],
+        ['param-garrafones-u', () => aNumero(appData.params.productos.garrafones.unidades, 0)],
+        ['param-garrafones-p', () => aNumero(appData.params.productos.garrafones.precio, 0)],
+        ['param-cubetas-u', () => aNumero(appData.params.productos.cubetas.unidades, 0)],
+        ['param-cubetas-p', () => aNumero(appData.params.productos.cubetas.precio, 0)],
+        ['param-precio-2024', () => aNumero(appData.params.precio_mercado_2024, null)],
+        ['param-precio-2025', () => aNumero(appData.params.precio_mercado_2025, null)]
+    ];
+    for (const [id, guardado] of params) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const parsed = parseNumero(el.value);
+        if (!parsed.valido) return true;                 // algo ilegible sin guardar
+        const valorGuardado = guardado();
+        const valorNuevo = parsed.valor;
+        if (valorGuardado === null || valorNuevo === null) {
+            if (valorGuardado !== valorNuevo) return true;
+            continue;
+        }
+        if (Math.abs(valorNuevo - valorGuardado) > 0.005) return true;
+    }
+    return false;
+}
+
+/**
+ * Barra de descuadre sobre el módulo activo.
+ * Resume los controles que no cuadran y lleva al módulo de captura.
+ */
+function renderBannerDescuadre(container) {
+    const validation = validate(appData.accounts, appData.params);
+    const problemas = validation.alerts.filter(a => a.type !== 'success');
+    if (problemas.length === 0) return;
+
+    const peligro = problemas.filter(a => a.type === 'danger');
+    const bar = document.createElement('div');
+    bar.className = `banner-descuadre banner-descuadre--${peligro.length > 0 ? 'danger' : 'warning'}`;
+    bar.innerHTML = `
+        <span class="banner-descuadre__icono">${peligro.length > 0 ? '✕' : '⚠'}</span>
+        <span class="banner-descuadre__texto">
+            <strong>${problemas.length === 1 ? '1 control no cuadra' : `${problemas.length} controles no cuadran`}:</strong>
+            ${problemas.map(a => esc(a.message)).join(' · ')}
+        </span>
+        <button type="button" class="btn btn-secondary banner-descuadre__accion">Ir a la captura</button>
+    `;
+    bar.querySelector('.banner-descuadre__accion').addEventListener('click', () => loadModule('capture'));
+    container.insertBefore(bar, container.firstChild);
 }
 
 function createModuleHeader(title) {
