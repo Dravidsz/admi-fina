@@ -749,6 +749,10 @@ function validate(accounts, params) {
     return {
         debe2025, haber2025, balanzaDiff,
         balanceDiff, balanceDiff2024, balanceDiff2023,
+        balanceTotales: {
+            2024: { activos: balance2024.totalActivos, pasivosCapital: balance2024.totalPasivosCapital },
+            2023: { activos: balance2023.totalActivos, pasivosCapital: balance2023.totalPasivosCapital }
+        },
         isrDiff, ventasDiff, cajaDiff,
         caja2024, caja2025,
         base2023,

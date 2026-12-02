@@ -1073,3 +1073,50 @@ input.input-error:focus {
         align-items: flex-start;
     }
 }
+
+/* =========================================================================
+   Lista de controles
+   =========================================================================
+   Cada control dice si un balance cuadra y muestra los dos lados de la
+   igualdad, para que el «0.00» no se lea como un dato sino como un
+   resultado verificado.
+   ========================================================================= */
+
+.lista-control {
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.lista-control .control {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.lista-control .control__icono {
+    flex: 0 0 auto;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.lista-control .control--ok {
+    color: var(--success-ink);
+}
+
+.lista-control .control--ok .control__icono {
+    color: var(--success);
+}
+
+.lista-control .control--error {
+    color: var(--danger-ink);
+}
+
+.lista-control .control--error .control__icono {
+    color: var(--danger);
+}

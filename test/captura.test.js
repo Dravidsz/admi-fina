@@ -54,6 +54,10 @@ setTimeout(() => {
     check(cxc.tagName === 'INPUT' && !cxc.readOnly && !cxc.disabled, 'El campo es editable');
     check(cxc.value === '1,335,000.00', 'Muestra el importe en formato Panamá', cxc.value);
     check(!document.getElementById('param-acciones').readOnly, 'Los parámetros son editables');
+    check(app.innerHTML.includes('Balance 2024 cuadrado') && app.innerHTML.includes('Balance 2023 cuadrado'),
+        'Con el caso base, los balances de 2024 y 2023 se declaran cuadrados');
+    check(app.innerHTML.includes('Activos 6,985,250.00 = pasivos y capital 6,985,250.00'),
+        'El control muestra los dos lados de la igualdad');
 
     console.log('\n--- Editar y guardar ---');
     cxc.value = '1,435,000.00';
@@ -99,6 +103,20 @@ setTimeout(() => {
     check(persistido().accounts.find(a => a.id === 50).saldo_2024 === 8850000, 'El saldo 2024 se guarda');
     irA('income');
     check(texto().includes('8,675,000.00'), 'Las ventas netas de 2024 se recalculan');
+
+    console.log('\n--- El control de los balances anteriores ---');
+    irA('capture');
+    check(app.innerHTML.includes('Control de los balances anteriores'), 'La tarjeta explica qué es');
+    // +100,000 de ventas en 2024 suben la utilidad neta en 75,000 (después
+    // del 25 % de ISR) y con ella las utilidades retenidas: los activos no
+    // cambian, así que el balance se abre en 75,000.
+    check(app.innerHTML.includes('Balance 2024 descuadrado en 75,000.00'),
+        'El balance de 2024 avisa del descuadre con su importe');
+    check(app.innerHTML.includes('Activos 6,985,250.00 ≠ pasivos y capital 7,060,250.00'),
+        'Se muestran los dos lados desiguales de la igualdad');
+    check(app.innerHTML.includes('Balance 2023 cuadrado'), 'El balance de 2023 sigue cuadrado');
+    check(!/diferencia 0\.00/.test(app.innerHTML),
+        'Un control que cuadra se declara cuadrado, no como «diferencia 0.00»');
 
     console.log('\n--- Editar un parámetro ---');
     irA('capture');

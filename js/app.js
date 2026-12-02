@@ -271,10 +271,20 @@ function renderCapture(container) {
             <p><strong>Diferencia:</strong> ${fmtMoney(validation.balanceDiff)}</p>
         </div>
         <div class="card">
-            <h3>Balance de los años anteriores</h3>
-            <p><strong>Balance 2024:</strong> diferencia ${fmtMoney(validation.balanceDiff2024)}</p>
-            <p><strong>Balance 2023:</strong> diferencia ${fmtMoney(validation.balanceDiff2023)}</p>
-            <p class="nota-formato">Un saldo mal capturado en 2023 o 2024 descuadra ese año y arrastra el flujo de efectivo del año siguiente.</p>
+            <h3>Control de los balances anteriores</h3>
+            <ul class="lista-control">
+                ${[2024, 2023].map(anio => {
+                    const d = validation['balanceDiff' + anio];
+                    const t = validation.balanceTotales[anio];
+                    const ok = d <= 0.005;
+                    return `<li class="control control--${ok ? 'ok' : 'error'}">
+                        <span class="control__icono">${ok ? '✓' : '✕'}</span>
+                        <span><strong>Balance ${anio} ${ok ? 'cuadrado' : `descuadrado en ${fmtMoney(d)}`}.</strong>
+                        Activos ${fmtMoney(t.activos)} ${ok ? '=' : '≠'} pasivos y capital ${fmtMoney(t.pasivosCapital)}.</span>
+                    </li>`;
+                }).join('')}
+            </ul>
+            <p class="nota-formato">Un saldo mal capturado en 2023 o 2024 descuadra ese año y arrastra el año siguiente: el saldo de cierre de 2024 es el saldo de apertura de 2025.</p>
         </div>
         <div class="card">
             <h3>Base 2023 (controles de carga del caso)</h3>
