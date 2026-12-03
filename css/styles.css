@@ -197,6 +197,17 @@ body {
 
 .brand__text { min-width: 0; }
 
+/* Acciones de la barra superior: la descarga global vive a la derecha. */
+.topbar__acciones {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+}
+
+.topbar__acciones .btn { margin: 0; }
+
 .topbar h1 {
     font-size: var(--text-md);
     font-weight: 700;
@@ -355,6 +366,42 @@ main > .module:first-child { margin-top: 0; }
     font-size: var(--text-base);
     font-weight: 600;
 }
+
+/* Encabezado de módulo: título a la izquierda, acciones a la derecha. */
+.module__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.module__head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.module__acciones {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.module__acciones .btn { margin: 0; }
+
+/* Icono de los botones de descarga. */
+.btn__icono {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 0.4rem;
+}
+
+.btn__icono svg { display: block; }
 
 .card {
     background: var(--bg);
@@ -1071,11 +1118,53 @@ input.input-error:focus {
 }
 
 /* ============================================================================
-   12 · IMPRESIÓN
+   12 · AVISOS FLOTANTES
+   ========================================================================== */
+
+/* Aviso breve de la esquina: confirma la descarga sin tapar el módulo. */
+.toast {
+    position: fixed;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    z-index: var(--z-modal);
+    max-width: 360px;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--text-base);
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity var(--transition), transform var(--transition);
+}
+
+.toast--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast--ok {
+    border-left: 4px solid var(--success);
+    background: var(--success-bg);
+    color: var(--success-ink);
+}
+
+.toast--error {
+    border-left: 4px solid var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger-ink);
+}
+
+/* ============================================================================
+   13 · IMPRESIÓN
    ========================================================================== */
 
 @media print {
-    .topbar, .sidebar, .filter-bar, .btn-ir-modulo, .actions { display: none !important; }
+    .topbar, .sidebar, .filter-bar, .btn-ir-modulo, .actions, .toast { display: none !important; }
     .app { display: block; }
     main { padding: 0; }
     .module { box-shadow: none; border-color: var(--border-strong); page-break-inside: avoid; }
@@ -1087,7 +1176,7 @@ input.input-error:focus {
 }
 
 /* ============================================================================
-   13 · RESPONSIVE
+   14 · RESPONSIVE
    ========================================================================== */
 
 @media (max-width: 960px) {
@@ -1122,7 +1211,7 @@ input.input-error:focus {
         white-space: nowrap;
     }
 
-    .topbar { height: auto; padding: var(--space-3) var(--space-4); }
+    .topbar { height: auto; padding: var(--space-3) var(--space-4); flex-wrap: wrap; gap: var(--space-3); }
     .subtitle { display: none; }
     main { padding: var(--space-4); }
     .module { padding: var(--space-4); }
@@ -1133,6 +1222,13 @@ input.input-error:focus {
     .guia__summary { flex-wrap: wrap; }
     .guia__summary-hint { margin-left: 0; flex-basis: 100%; padding-left: 1.1rem; }
     .guia__val--estado { margin-left: 0; }
+}
+
+@media (max-width: 560px) {
+    /* El botón de descarga se queda con su icono: el título de la empresa
+       necesita el espacio. */
+    .topbar__acciones .btn__texto { display: none; }
+    .topbar__acciones .btn { padding: 0.45rem 0.7rem; }
 }
 
 /* =========================================================================

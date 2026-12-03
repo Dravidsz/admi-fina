@@ -31,6 +31,26 @@ La paleta, la escala tipográfica y las medidas de cada componente están
 documentadas con su origen en `design/blue-cloud/SPEC.md`, y el sistema
 completo de tokens y componentes está en `design/blue-cloud/`.
 
+## Descargas a Excel
+
+La información se puede descargar **por módulo** o **toda junta**:
+
+| Botón | Dónde | Qué genera |
+| --- | --- | --- |
+| `Descargar <módulo>` | Encabezado de cada módulo | Un libro `.xlsx` con las hojas de ese módulo |
+| `Descargar todo` | Barra superior | Un libro `.xlsx` con el resumen y las 23 hojas de los ocho módulos |
+
+El libro se arma sin dependencias externas: `js/excel.js` escribe el paquete
+Open XML (un ZIP con las partes XML que Excel espera) y `js/hojas.js`
+traduce cada módulo a sus hojas.
+
+| Regla | Por qué |
+| --- | --- |
+| Los importes se escriben como **números** | La hoja de cálculo puede sumarlos, compararlos y graficarlos; el formato Panamá de la interfaz es visual |
+| Los porcentajes llevan el formato nativo de Excel | `0.00%` en la celda, no el signo pegado al texto |
+| Cada hoja se arma con el motor, no con la pantalla | Si el profesor edita una cuenta y guarda, el libro sale con las cifras nuevas |
+| El balance exporta los años seleccionados en el módulo 3 | Lo que se descarga es lo que se está viendo |
+
 ## Formato numérico (Panamá)
 
 Todas las operaciones monetarias del aplicativo siguen una política única,
@@ -103,7 +123,9 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 │   ├── engine.js       # Motor de cálculo financiero
 │   ├── analysis.js     # Respuestas a las consignas del parcial
 │   ├── charts.js       # Gráficos de canvas (leen los tokens de color)
-│   └── app.js          # Interfaz y navegación
+│   ├── excel.js        # Escritura del libro .xlsx (Open XML) y su descarga
+│   ├── hojas.js        # Contenido de cada hoja del libro
+│   └── app.js          # Interfaz, navegación y descargas
 ├── design/blue-cloud/  # Sistema de diseño extraído de una imagen de referencia
 │   ├── tokens.css      # Tokens del sistema (color, tipo, espacio, radios)
 │   ├── components.css  # Componentes del sistema
@@ -114,6 +136,8 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 ├── test/
 │   ├── engine.test.js   # Pruebas del motor de cálculo
 │   ├── format.test.js   # Pruebas del formato numérico y del parser
+│   ├── pdf.test.js      # Los datos del parcial contra el aplicativo
+│   ├── excel.test.js    # Pruebas de la descarga a Excel
 │   ├── ui.test.js       # Pruebas básicas de interfaz
 │   ├── guia.test.js     # Pruebas de la guía de interpretación
 │   └── captura.test.js  # Editar, guardar y recalcular, de punta a punta
@@ -131,6 +155,9 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 7. **Indicadores complementarios**: escudo fiscal, costo después de ISR, P/U, ventas por producto, utilidad vs. flujo, Du Pont y costo del crédito.
 8. **Preguntas de análisis**: las siete consignas del parcial (4.1 y 4.2) respondidas con las cifras del aplicativo.
 
+Cada módulo se descarga por separado desde su encabezado, y la barra superior
+ofrece el libro completo.
+
 ### Flujo de la captura
 
 1. Se escribe el importe en la tabla (acepta `1,234.56`, `1.234,56`, `$1,234.56` y `(1,234.56)` para negativos).
@@ -142,7 +169,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 
 ```bash
 npm install
-npm test              # Motor de cálculo y formato numérico
+npm test              # Motor de cálculo, formato numérico, parcial y Excel
 npm run test-ui       # Interfaz con jsdom (requiere el servidor activo)
 npm run test-guia     # Guía de interpretación de las razones (requiere el servidor)
 npm run test-captura  # Captura: editar, guardar y recalcular (requiere el servidor)

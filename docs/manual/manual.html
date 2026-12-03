@@ -410,6 +410,56 @@ npm install</code></pre>
         <li>El botón <strong>Restaurar caso base</strong> borra esa clave y devuelve los datos
             originales del parcial.</li>
     </ul>
+    <h3>3.8 Descargar la información (Excel)</h3>
+    <p>
+        Toda la información del aplicativo puede bajarse en un libro de Excel, <strong>por módulo o
+        completa</strong>. Son dos botones:
+    </p>
+    <table class="datos">
+        <thead><tr><th style="width:26%">Botón</th><th style="width:26%">Dónde está</th><th>Qué descarga</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>Descargar &lt;módulo&gt;</td>
+                <td>Encabezado del módulo, a la derecha del título</td>
+                <td>Un libro <code>.xlsx</code> con las hojas de ese módulo.</td>
+            </tr>
+            <tr>
+                <td>Descargar todo</td>
+                <td>Banda superior, a la derecha</td>
+                <td>Un libro <code>.xlsx</code> con el resumen financiero y las hojas de los ocho módulos.</td>
+            </tr>
+        </tbody>
+    </table>
+    <p>
+        Un aviso en la esquina inferior derecha confirma que la descarga se hizo. El archivo es un
+        libro de Excel real, no un texto con la extensión cambiada, y se arma con los resultados del
+        motor <strong>en el momento de la descarga</strong>: si se editó una cuenta y se guardó, el
+        libro sale con las cifras nuevas.
+    </p>
+    <table class="especificacion">
+        <caption>Qué trae cada hoja del libro</caption>
+        <thead>
+            <tr><th style="width:24%">Módulo</th><th>Hojas del libro</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>1. Captura y validación</td><td>Balanza de cuentas (las 50 cuentas) con saldos 2023 y 2024, Debe y Haber 2025, y el control de cuadre.</td></tr>
+            <tr><td>2. Estado de resultados</td><td>Estado comparativo 2024-2025 con Δ USD, Δ % y participación sobre las ventas netas.</td></tr>
+            <tr><td>3. Balance comparativo</td><td>Balance por ejercicio con la conciliación de utilidades retenidas.</td></tr>
+            <tr><td>4. Flujo de efectivo</td><td>Método indirecto: operación, inversión, financiamiento, caja y flujo libre.</td></tr>
+            <tr><td>5. Razones y Du Pont</td><td>Las 13 razones con fórmula, referencia de industria y semáforo, el Du Pont y la guía de interpretación.</td></tr>
+            <tr><td>6. Análisis horizontal y vertical</td><td>Tres hojas: resultado H y V, balance H y V y el detalle de las 50 cuentas.</td></tr>
+            <tr><td>7. Indicadores complementarios</td><td>Siete hojas: escudo fiscal, costo tras ISR, valor en libros y P/U, ventas por producto, utilidad frente a flujo, Du Pont y costo del crédito.</td></tr>
+            <tr><td>8. Preguntas de análisis</td><td>Una hoja por consigna, con el enunciado, la respuesta, los puntos clave y las cifras de respaldo.</td></tr>
+        </tbody>
+    </table>
+    <div class="caja caja-aviso">
+        <span class="rotulo">Lo que sí y lo que no viaja en el libro</span>
+        <p>Los importes se escriben como <strong>números</strong>, sin los separadores del formato
+            Panamá: la hoja de cálculo puede sumarlos, compararlos y graficarlos. Las razones que son
+            porcentaje llevan el formato nativo de Excel. Un valor no calculable aparece como
+            <strong>«N/D»</strong>. Los dos gráficos del módulo 6 no se incluyen en el libro, pero sí
+            todos los datos que los alimentan.</p>
+    </div>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════ 4. CAPTURA -->
@@ -1385,10 +1435,13 @@ Multiplicador capital  = Total de activos / Capital contable</code></pre>
 │   ├── engine.js       # Motor de cálculo financiero
 │   ├── analysis.js     # Redacción de las respuestas a las consignas
 │   ├── charts.js       # Gráficos de canvas
-│   └── app.js          # Interfaz y navegación
+│   ├── excel.js        # Escritura del libro .xlsx (Open XML) y su descarga
+│   ├── hojas.js        # Contenido de cada hoja del libro
+│   └── app.js          # Interfaz, navegación y descargas
 ├── test/
 │   ├── engine.test.js  # Pruebas del motor de cálculo
 │   ├── format.test.js  # Pruebas del formato numérico y del parser
+│   ├── excel.test.js   # Pruebas de la descarga a Excel
 │   └── ui.test.js      # Pruebas básicas de interfaz
 └── docs/
     └── manual/         # Este manual (HTML + CSS + PDF)</code></pre>
@@ -1416,7 +1469,8 @@ Multiplicador capital  = Total de activos / Capital contable</code></pre>
         <tbody>
             <tr><td><code>test/engine.test.js</code></td><td>Motor de cálculo</td><td>Que el estado de resultados, el balance, el flujo de efectivo, las razones, el Du Pont y los indicadores cuadran con los valores esperados del caso.</td></tr>
             <tr><td><code>test/format.test.js</code></td><td>Formato y parser</td><td>Que el formato Panamá se aplica de forma uniforme y que el parser acepta las variantes de escritura documentadas en el capítulo 4.</td></tr>
-            <tr><td><code>test/ui.test.js</code></td><td>Interfaz</td><td>Que la navegación entre módulos y la captura basic funcionan con el servidor activo.</td></tr>
+            <tr><td><code>test/excel.test.js</code></td><td>Descarga a Excel</td><td>Que el libro generado es un archivo válido, que cada módulo produce sus hojas y que los importes viajan como números y no como texto.</td></tr>
+            <tr><td><code>test/ui.test.js</code></td><td>Interfaz</td><td>Que la navegación entre módulos, la captura basic y las descargas funcionan con el servidor activo.</td></tr>
         </tbody>
     </table>
     <div class="caja caja-info">

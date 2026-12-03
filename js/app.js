@@ -113,6 +113,10 @@ function estadoRazon(def, ratios, year) {
 function init() {
     renderMenu();
     loadModule('capture');
+
+    // Descarga global: un solo libro con todos los módulos.
+    const botonTodo = document.getElementById('descargar-todo');
+    if (botonTodo) botonTodo.addEventListener('click', descargarTodo);
 }
 
 function renderMenu() {
@@ -237,10 +241,41 @@ function renderBannerDescuadre(container) {
     container.insertBefore(bar, container.firstChild);
 }
 
+/**
+ * Icono de descarga. Es un SVG en línea —no un carácter de una fuente— para
+ * que se vea igual en cualquier sistema y tome el color del botón.
+ */
+const ICONO_DESCARGA = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/></svg>';
+
+/**
+ * Encabezado de un módulo: el título a la izquierda y, a la derecha, las
+ * acciones del módulo —entre ellas la descarga de sus hojas en Excel.
+ *
+ * Cada módulo tiene su propio botón porque la información se puede descargar
+ * por separado o toda junta, en un solo libro.
+ */
 function createModuleHeader(title) {
     const div = document.createElement('div');
     div.className = 'module';
-    div.innerHTML = `<h2>${title}</h2>`;
+    div.innerHTML = `<div class="module__head">
+            <h2>${title}</h2>
+            <div class="module__acciones"></div>
+        </div>`;
+
+    const acciones = div.querySelector('.module__acciones');
+    const modulo = HOJAS_POR_MODULO[currentModule];
+    if (acciones && modulo) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn btn-secondary btn-descargar';
+        boton.innerHTML = `<span class="btn__icono" aria-hidden="true">${ICONO_DESCARGA}</span>`
+            + `Descargar ${esc(modulo.titulo)}`;
+        boton.title = 'Descarga este módulo en un libro de Excel (.xlsx)';
+        boton.addEventListener('click', () => descargarModulo(currentModule));
+        acciones.appendChild(boton);
+    }
     return div;
 }
 
@@ -1793,7 +1828,9 @@ function renderAnalysis(container) {
     });
     html += `</tbody></table></div>`;
 
-    div.innerHTML += html;
+    // `insertAdjacentHTML` y no `innerHTML +=`: reescribir el contenido del
+    // módulo recrearía el botón de descarga y perdería su manejador.
+    div.insertAdjacentHTML('beforeend', html);
 
     const chartsDiv = document.createElement('div');
     chartsDiv.className = 'grid-2';
@@ -1956,7 +1993,9 @@ function renderIndicators(container) {
 
     const escenario = indicators.escudo.escenario;
 
-    div.innerHTML += `
+    // `insertAdjacentHTML` y no `innerHTML +=`: reescribir el contenido del
+    // módulo recrearía el botón de descarga y perdería su manejador.
+    div.insertAdjacentHTML('beforeend', `
         <h3>a. Escudo fiscal</h3>
         <div class="table-responsive">
             <table><thead><tr><th>Concepto</th><th>USD</th></tr></thead>
@@ -2063,7 +2102,124 @@ function renderIndicators(container) {
                 <tr class="total"><td>Capital adicional inmovilizado</td><td>${fmtImporteND(indicators.costoCredito.capitalInmovilizado, 'días comerciales en cero')}</td></tr>
             </tbody></table>
         </div>
-    `;
+    `);
+}
+
+/* ============================================================================
+   12 · DESCARGAS (EXCEL)
+   ---------------------------------------------------------------------------
+   La información se puede bajar por módulo o toda junta:
+
+     · botón «Descargar …» en el encabezado de cada módulo → un libro con
+       las hojas de ese módulo;
+     · botón «Descargar todo» en la barra superior → un libro con el resumen
+       y las hojas de los ocho módulos.
+
+   Las hojas se arman con los resultados del motor en el momento de la
+   descarga: si el profesor edita una cuenta y guarda, el libro sale con las
+   cifras nuevas. Los importes viajan como números, de modo que la hoja de
+   cálculo puede sumarlos, compararlos y graficarlos.
+   ========================================================================== */
+
+/**
+ * Contexto de exportación: todo lo que las hojas necesitan, calculado por el
+ * motor en el momento de la descarga (nunca copiado de la pantalla).
+ *
+ * @param {number[]} [aniosBalance]  Años del balance; por omisión, los que
+ *                                    el módulo 3 tiene seleccionados.
+ */
+function contextoExport(aniosBalance) {
+    const accounts = appData.accounts;
+    const params = appData.params;
+    const cashflow = calcCashFlow(accounts, params);
+    return {
+        accounts,
+        params,
+        inc24: calcIncomeStatement(accounts, params, 2024),
+        inc25: calcIncomeStatement(accounts, params, 2025),
+        bal24: calcBalance(accounts, params, 2024),
+        bal25: calcBalance(accounts, params, 2025),
+        cf24: cashflow[2024],
+        cf25: cashflow[2025],
+        ratios: calcRatios(accounts, params),
+        dupont: calcDuPont(accounts, params),
+        indicators: calcIndicators(accounts, params),
+        aniosBalance: (aniosBalance || balanceAnios).slice().sort((a, b) => a - b)
+    };
+}
+
+/** Fecha de hoy, para fechar el archivo descargado. */
+function fechaArchivo() {
+    const hoy = new Date();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
+/**
+ * Descarga las hojas de un módulo.
+ *
+ * @param {string} modulo  Clave del módulo (`data-module`).
+ */
+function descargarModulo(modulo) {
+    const def = HOJAS_POR_MODULO[modulo];
+    if (!def) {
+        avisarDescarga('Ese módulo no tiene información para descargar.', 'error');
+        return;
+    }
+    try {
+        const ctx = contextoExport();
+        const hojas = hojasDelModulo(modulo, ctx);
+        if (hojas.length === 0) {
+            avisarDescarga('No hay hojas para descargar.', 'error');
+            return;
+        }
+        const nombre = nombreArchivoSeguro(
+            `altamira_${modulo}_${def.titulo}_${fechaArchivo()}.xlsx`);
+        descargarXLSX(hojas, nombre);
+        avisarDescarga(`«${def.titulo}» descargado: ${hojas.length} hoja${hojas.length === 1 ? '' : 's'}.`);
+    } catch (error) {
+        console.error(error);
+        avisarDescarga('No se pudo generar el archivo de Excel.', 'error');
+    }
+}
+
+/**
+ * Descarga el libro completo: el resumen y las hojas de los ocho módulos.
+ */
+function descargarTodo() {
+    try {
+        // El libro completo muestra los tres ejercicios del caso: el balance
+        // no queda recortado a los años que el módulo 3 tenga seleccionados.
+        const ctx = contextoExport(ANIOS_DISPONIBLES);
+        const hojas = hojasCompletas(ctx);
+        const nombre = nombreArchivoSeguro(`altamira_financiero_completo_${fechaArchivo()}.xlsx`);
+        descargarXLSX(hojas, nombre);
+        avisarDescarga(`Libro completo descargado: ${hojas.length} hojas.`);
+    } catch (error) {
+        console.error(error);
+        avisarDescarga('No se pudo generar el archivo de Excel.', 'error');
+    }
+}
+
+/**
+ * Aviso breve de que la descarga se hizo (o falló).
+ * Es un mensaje en una esquina: no interrumpe el trabajo ni oculta el módulo.
+ */
+function avisarDescarga(mensaje, tipo = 'ok') {
+    let aviso = document.querySelector('.toast');
+    if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.className = 'toast';
+        aviso.setAttribute('role', 'status');
+        document.body.appendChild(aviso);
+    }
+    aviso.className = `toast toast--${tipo} toast--visible`;
+    aviso.textContent = mensaje;
+    clearTimeout(aviso._temporizador);
+    aviso._temporizador = setTimeout(() => {
+        aviso.classList.remove('toast--visible');
+    }, 4000);
 }
 
 document.addEventListener('DOMContentLoaded', init);

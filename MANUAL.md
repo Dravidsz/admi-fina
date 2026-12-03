@@ -59,7 +59,41 @@ Los módulos 2, 3 y 4 muestran:
 - **Balance general** comparativo, activos, pasivos, capital contable y conciliación de utilidades retenidas.
 - **Flujo de efectivo** por el método indirecto: operación, inversión, financiamiento, variación de caja y flujo libre.
 
-## 4. Razones financieras
+## 4. Descargar la información (Excel)
+
+La información se puede bajar **por módulo** o **toda junta**:
+
+| Botón | Dónde está | Qué descarga |
+| --- | --- | --- |
+| **Descargar &lt;módulo&gt;** | En el encabezado de cada módulo | Un libro `.xlsx` con las hojas de ese módulo |
+| **Descargar todo** | En la barra superior, arriba a la derecha | Un libro `.xlsx` con el resumen y las hojas de los ocho módulos |
+
+Un aviso en la esquina inferior derecha confirma la descarga.
+
+El archivo es un libro de Excel real (`.xlsx`), no un texto con la extensión cambiada:
+
+- Los importes se escriben como **números**, sin los separadores del formato Panamá: la hoja de cálculo puede sumarlos, compararlos y graficarlos.
+- Las razones que son porcentaje llevan el formato nativo de Excel (`0.00%`); las variaciones y participaciones van como número en puntos porcentuales, con el rótulo de la columna.
+- Un valor que no se puede calcular aparece como `N/D`, con el motivo.
+
+### Qué trae cada hoja
+
+| Módulo | Hojas del libro |
+| --- | --- |
+| 1. Captura y validación | Balanza de cuentas (las 50 cuentas) con saldos 2023 y 2024, Debe y Haber 2025, y el control de cuadre |
+| 2. Estado de resultados | Estado comparativo 2024-2025 con Δ USD, Δ % y participación sobre las ventas netas |
+| 3. Balance comparativo | Balance por ejercicio con la conciliación de utilidades retenidas |
+| 4. Flujo de efectivo | Método indirecto: operación, inversión, financiamiento, caja y flujo libre |
+| 5. Razones y Du Pont | Las 13 razones con fórmula, referencia de industria y semáforo, el Du Pont y la guía de interpretación |
+| 6. Análisis horizontal y vertical | Tres hojas: resultado H y V, balance H y V y el detalle de las 50 cuentas |
+| 7. Indicadores complementarios | Siete hojas: escudo fiscal, costo tras ISR, valor en libros y P/U, ventas por producto, utilidad vs. flujo, Du Pont y costo del crédito |
+| 8. Preguntas de análisis | Una hoja por consigna, con el enunciado, la respuesta, los puntos clave y las cifras de respaldo |
+
+El balance exporta **los años que tenga seleccionados** en el módulo 3; el libro completo trae los tres ejercicios (2023, 2024 y 2025).
+
+Las hojas se arman con los resultados del motor en el momento de la descarga: si edita una cuenta y guarda, el libro sale con las cifras nuevas.
+
+## 5. Razones financieras
 
 El módulo 5 calcula las 13 razones del caso, las compara con el promedio de la industria y usa semáforos:
 
@@ -84,7 +118,7 @@ El bloque es plegable (clic en el título) y se imprime desplegado. La lectura d
 
 Las cuatro categorías contables que agrupan las razones son **rentabilidad**, **utilización de activos**, **liquidez** y **utilización de deudas**, y cada una se presenta con su descripción y sus razones.
 
-## 5. Análisis horizontal y vertical
+## 6. Análisis horizontal y vertical
 
 El módulo 6 presenta:
 
@@ -95,7 +129,7 @@ El módulo 6 presenta:
 
 Cuando la base de una comparación es cero, el porcentaje se presenta como «N/D» y se mantiene el cambio absoluto.
 
-## 6. Indicadores complementarios
+## 7. Indicadores complementarios
 
 El módulo 7 resuelve los literales a–g:
 
@@ -109,7 +143,7 @@ El módulo 7 resuelve los literales a–g:
 
 Si un indicador no es calculable (por ejemplo, la relación P/U sin precio de mercado), se presenta como «N/D» seguido del motivo.
 
-## 7. Preguntas de análisis (ronda de sustentación)
+## 8. Preguntas de análisis (ronda de sustentación)
 
 El módulo 8 responde las **siete consignas del parcial** con las cifras que produce el aplicativo:
 
@@ -131,11 +165,11 @@ Las respuestas **no son un texto fijo**: se redactan con los resultados del apli
 - Pulse **Ver módulo X** para saltar al estado que sustenta la respuesta.
 - Use **Todas** e imprima la sección para dejar el informe en papel.
 
-## 8. Restaurar caso base
+## 9. Restaurar caso base
 
 Para volver a los datos originales del parcial, use el botón **Restaurar caso base** en el módulo de captura. Esta acción elimina los cambios guardados en el navegador.
 
-## 9. Sustentación
+## 10. Sustentación
 
 Durante la sustentación puede:
 
@@ -145,7 +179,7 @@ Durante la sustentación puede:
 4. Abrir **Preguntas de análisis** y repasar la consigna que el profesor seleccione.
 5. Restaurar el caso base para la siguiente demostración.
 
-## 10. Solución de problemas
+## 11. Solución de problemas
 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |
@@ -156,3 +190,4 @@ Durante la sustentación puede:
 | Ventas por producto difieren | Unidades o precios incorrectos | Revisar parámetros de productos. |
 | Un campo de importe aparece en rojo | El texto escrito no es un número | Escribir el importe con coma de millares y punto decimal, o sin separadores. |
 | Un indicador aparece como «N/D» | El divisor es cero (acciones, días comerciales, intereses) | Corregir el parámetro o la cuenta que deja el divisor en cero. |
+| El aviso dice que no se pudo generar el archivo de Excel | El navegador no pudo construir el libro | Actualizar el navegador; como alternativa, imprimir el módulo con Ctrl+P y guardarlo como PDF. |

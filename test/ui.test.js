@@ -13,6 +13,10 @@ const dom = new JSDOM(html, {
 const { window } = dom;
 const { document } = window;
 
+// jsdom no implementa TextEncoder (es una API de navegador, no del lenguaje):
+// se le provee para que el generador de Excel funcione en las pruebas.
+window.TextEncoder = TextEncoder;
+
 // Esperar a que los scripts se carguen
 setTimeout(() => {
     let exitCode = 0;
@@ -284,6 +288,62 @@ setTimeout(() => {
             'El control de cuadre dice en cuánto se descuadra');
         check(app.querySelectorAll('.control--error').length >= 1,
             'El renglón de diferencia marca el ejercicio descuadrado');
+    }
+
+    // ── Descargas: por módulo y global ───────────────────────────────────
+    {
+        // La descarga global vive en la barra superior.
+        const botonTodo = document.getElementById('descargar-todo');
+        check(!!botonTodo, 'La barra superior tiene el botón «Descargar todo»');
+
+        // Cada módulo ofrece la descarga de sus propias hojas.
+        const modulos = ['capture', 'income', 'balance', 'cashflow',
+            'ratios', 'analysis', 'indicators', 'questions'];
+        let conBoton = 0;
+        modulos.forEach(modulo => {
+            document.querySelector(`[data-module="${modulo}"]`).click();
+            const boton = app.querySelector('.btn-descargar');
+            if (boton) conBoton++;
+        });
+        check(conBoton === modulos.length,
+            `Los ${modulos.length} módulos ofrecen su propia descarga (hay ${conBoton})`);
+
+        // El botón nombra el módulo que se descarga.
+        document.querySelector('[data-module="analysis"]').click();
+        const botonAnalisis = app.querySelector('.btn-descargar');
+        check(!!botonAnalisis && botonAnalisis.textContent.includes('Análisis horizontal y vertical'),
+            'El botón de descarga nombra el módulo que baja');
+
+        // Pulsarlo arma el libro y avisa: en el navegador sin archivo se
+        // comprueba que no se rompa y que quede el aviso de descarga.
+        let descargado = null;
+        window.URL.createObjectURL = (blob) => { descargado = blob; return 'blob:prueba'; };
+        window.URL.revokeObjectURL = () => {};        if (botonAnalisis) {
+            botonAnalisis.click();
+            check(descargado !== null, 'El botón de descarga genera el archivo');
+            check(!!document.querySelector('.toast'), 'La descarga deja un aviso en pantalla');
+            check(document.querySelector('.toast').textContent.includes('Análisis'),
+                'El aviso dice qué módulo se descargó');
+        }
+
+        // Y la descarga global produce un único libro con todos los módulos.
+        descargado = null;
+        const botonGlobal = document.getElementById('descargar-todo');
+        if (botonGlobal) {
+            botonGlobal.click();
+            check(descargado !== null, 'La descarga global genera el archivo');
+            check(document.querySelector('.toast').textContent.includes('completo'),
+                'El aviso dice que se descargó el libro completo');
+        }
+
+        // El balance exporta los años que el módulo 3 tiene seleccionados;
+        // el libro completo, los tres ejercicios del caso.
+        const ctxSeleccion = window.contextoExport();
+        check(ctxSeleccion.aniosBalance.join(',') === '2024,2025',
+            'El balance se exporta con los años seleccionados en el módulo 3');
+        const ctxCompleto = window.contextoExport([2023, 2024, 2025]);
+        check(ctxCompleto.aniosBalance.join(',') === '2023,2024,2025',
+            'El libro completo trae los tres ejercicios');
     }
 
     console.log('\nPruebas de UI completadas.');
