@@ -69,6 +69,21 @@ El módulo 5 calcula las 13 razones del caso, las compara con el promedio de la 
 
 También descompone el ROE con el sistema Du Pont y muestra el aporte de margen, rotación y apalancamiento.
 
+### Guía de interpretación
+
+Debajo de la tabla de razones, el bloque **Guía de interpretación de las razones** explica, para cada una de las 13:
+
+| Elemento | Qué contiene |
+| --- | --- |
+| Fórmula | El cociente tal como se calcula en el parcial. |
+| Qué mide | La magnitud económica que resume la razón. |
+| Por qué se usa | El razonamiento contable: qué pregunta responde y para qué sirve en el análisis. |
+| Lectura en el caso | La lectura redactada con las cifras actuales del aplicativo. |
+
+El bloque es plegable (clic en el título) y se imprime desplegado. La lectura del caso **no es un texto fijo**: si se modifica una cuenta, la lectura se rehace con los valores nuevos.
+
+Las cuatro categorías contables que agrupan las razones son **rentabilidad**, **utilización de activos**, **liquidez** y **utilización de deudas**, y cada una se presenta con su descripción y sus razones.
+
 ## 5. Análisis horizontal y vertical
 
 El módulo 6 presenta:

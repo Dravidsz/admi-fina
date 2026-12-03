@@ -99,6 +99,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 ├── js/
 │   ├── format.js       # Política de formato numérico (fuente única de verdad)
 │   ├── data.js         # Catálogo de cuentas y parámetros base
+│   ├── guia.js         # Razonamiento contable de cada razón (qué mide y por qué)
 │   ├── engine.js       # Motor de cálculo financiero
 │   ├── analysis.js     # Respuestas a las consignas del parcial
 │   ├── charts.js       # Gráficos de canvas (leen los tokens de color)
@@ -114,6 +115,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 │   ├── engine.test.js   # Pruebas del motor de cálculo
 │   ├── format.test.js   # Pruebas del formato numérico y del parser
 │   ├── ui.test.js       # Pruebas básicas de interfaz
+│   ├── guia.test.js     # Pruebas de la guía de interpretación
 │   └── captura.test.js  # Editar, guardar y recalcular, de punta a punta
 └── README.md
 ```
@@ -124,7 +126,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 2. **Estado de resultados**: del cierre 2024 y 2025 con utilidad por acción.
 3. **Balance comparativo**: activos, pasivos, capital y conciliación de retenidas. El filtro de presentación decide si los dos ejercicios van **juntos en una tabla comparativa** o **separados en un balance por año**.
 4. **Flujo de efectivo**: método indirecto, operación, inversión, financiamiento y flujo libre.
-5. **Razones y Du Pont**: 13 razones financieras con semáforo y descomposición Du Pont.
+5. **Razones y Du Pont**: 13 razones financieras con semáforo y descomposición Du Pont, con una guía plegable que explica qué mide cada razón, por qué se usa y cómo se lee en el caso.
 6. **Análisis horizontal y vertical**: variaciones absolutas, porcentuales y dos gráficos, con el detalle de las 50 cuentas.
 7. **Indicadores complementarios**: escudo fiscal, costo después de ISR, P/U, ventas por producto, utilidad vs. flujo, Du Pont y costo del crédito.
 8. **Preguntas de análisis**: las siete consignas del parcial (4.1 y 4.2) respondidas con las cifras del aplicativo.
@@ -142,6 +144,7 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 npm install
 npm test              # Motor de cálculo y formato numérico
 npm run test-ui       # Interfaz con jsdom (requiere el servidor activo)
+npm run test-guia     # Guía de interpretación de las razones (requiere el servidor)
 npm run test-captura  # Captura: editar, guardar y recalcular (requiere el servidor)
 npm run test-all      # Todas las suites
 ```

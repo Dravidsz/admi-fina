@@ -1359,6 +1359,130 @@ function renderCashFlow(container) {
     });
 }
 
+/**
+ * Guía de interpretación de las 13 razones.
+ *
+ * El contenido conceptual —qué mide cada razón y por qué se usa— viene de
+ * `GUIA_RAZONES` (js/guia.js), fuente única de verdad. La lectura del caso
+ * se redacta con los valores calculados: si el profesor edita una cuenta,
+ * la lectura cambia con ella.
+ */
+function renderGuiaRazones() {
+    const accounts = appData.accounts;
+    const params = appData.params;
+    const ratios = calcRatios(accounts, params);
+    const dupont = calcDuPont(accounts, params);
+    const inc = {
+        2024: calcIncomeStatement(accounts, params, 2024),
+        2025: calcIncomeStatement(accounts, params, 2025)
+    };
+    const bal = {
+        2024: calcBalance(accounts, params, 2024),
+        2025: calcBalance(accounts, params, 2025)
+    };
+    const fmtPorClave = {};
+    RATIO_DEFS.forEach(def => { fmtPorClave[def.key] = def.fmt; });
+    // Formateador de prosa: los coeficientes se leen «2.42 veces», no «2.42×».
+    const fmtPlanoPorClave = {};
+    RATIO_DEFS.forEach(def => {
+        const esPorcentaje = def.fmt === fmtPctRazon;
+        fmtPlanoPorClave[def.key] = esPorcentaje ? def.fmt : (def.fmt === fmtDaysRazon ? def.fmt : fmtVeces);
+    });
+
+    const wrap = document.createElement('details');
+    wrap.className = 'guia';
+    wrap.open = true;
+
+    wrap.innerHTML = `
+        <summary class="guia__summary">
+            <span class="guia__summary-title">Guía de interpretación de las razones</span>
+            <span class="guia__summary-hint">Qué mide cada razón y por qué se usa</span>
+        </summary>
+        <div class="guia__body">
+            <div class="filter-note">
+                Una razón financiera es un cociente entre dos cifras de los estados financieros que
+                condensa una relación económica. Las 13 del parcial se agrupan en las cuatro categorías
+                contables del libro: <strong>rentabilidad</strong>, <strong>utilización de activos</strong>,
+                <strong>liquidez</strong> y <strong>utilización de deudas</strong>. Cada una responde una
+                pregunta distinta sobre la empresa, y por eso conviene usarlas en grupo: una sola razón
+                aislada no demuestra nada.
+            </div>
+    `;
+
+    const body = wrap.querySelector('.guia__body');
+
+    CATEGORIAS_RAZONES.forEach(cat => {
+        const seccion = document.createElement('section');
+        seccion.className = 'guia__cat';
+
+        const encabezado = document.createElement('h4');
+        encabezado.className = 'guia__cat-title';
+        encabezado.innerHTML = `<span class="cat-dot cat-${cat.id}"></span>${cat.nombre}`;
+        seccion.appendChild(encabezado);
+
+        const desc = document.createElement('p');
+        desc.className = 'guia__cat-desc';
+        desc.textContent = cat.descripcion;
+        seccion.appendChild(desc);
+
+        cat.razones.forEach(key => {
+            const def = RATIO_DEFS.find(d => d.key === key);
+            const entrada = GUIA_RAZONES.find(g => g.key === key);
+            if (!def || !entrada) return;
+
+            const ctx = Object.assign({}, {
+                ratios, dupont, inc, bal,
+                dias: aNumero(params.dias_comerciales, 0),
+                formato: fmtPorClave[key],
+                plano: fmtPlanoPorClave[key]
+            });
+            const lectura = lecturaGuia(key, ctx);
+            const s24 = estadoRazon(def, ratios, 2024);
+            const s25 = estadoRazon(def, ratios, 2025);
+            const r24 = ratios[2024][key];
+            const r25 = ratios[2025][key];
+
+            const item = document.createElement('article');
+            item.className = 'guia__item';
+            item.innerHTML = `
+                <header class="guia__item-head">
+                    <span class="guia__item-name">${def.nombre}</span>
+                    <code class="guia__formula">${entrada.formula}</code>
+                </header>
+                <div class="guia__vals">
+                    <span class="guia__val"><span class="guia__val-label">2024</span><strong>${def.fmt(r24.value)}</strong></span>
+                    <span class="guia__val"><span class="guia__val-label">2025</span><strong>${def.fmt(r25.value)}</strong></span>
+                    <span class="guia__val"><span class="guia__val-label">Industria</span><strong>${def.fmt(r24.ref)}</strong></span>
+                    <span class="guia__val guia__val--estado">
+                        <span class="status-dot ${s25.class}"></span>${s25.text} · 2024: ${s24.text}
+                    </span>
+                </div>
+                <dl class="guia__dl">
+                    <div class="guia__row">
+                        <dt>Qué mide</dt>
+                        <dd>${entrada.mide}</dd>
+                    </div>
+                    <div class="guia__row">
+                        <dt>Por qué se usa</dt>
+                        <dd>${entrada.para}</dd>
+                    </div>
+                    ${lectura ? `
+                    <div class="guia__row guia__row--caso">
+                        <dt>Lectura en el caso</dt>
+                        <dd>${lectura}</dd>
+                    </div>` : ''}
+                </dl>
+            `;
+            seccion.appendChild(item);
+        });
+
+        body.appendChild(seccion);
+    });
+
+    wrap.appendChild(body);
+    return wrap;
+}
+
 function renderRatios(container) {
     const ratios = calcRatios(appData.accounts, appData.params);
     const dupont = calcDuPont(appData.accounts, appData.params);
@@ -1464,6 +1588,9 @@ function renderRatios(container) {
         table.innerHTML = html;
     }
     div.appendChild(table);
+
+    // ── Guía de interpretación ──────────────────────────────────────────
+    div.appendChild(renderGuiaRazones());
 
     const dupontDiv = document.createElement('div');
     dupontDiv.className = 'module';
