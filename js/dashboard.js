@@ -238,7 +238,7 @@ function renderDashboard(container) {
         <h3>Rentabilidad</h3>
         <p class="nota-formato">De dónde sale la utilidad y qué la mueve: la cascada del estado de resultados
             y el puente del ROE, que reparte la variación entre los tres factores de Du Pont.</p>
-        <div class="grid-2">
+        <div class="grid-1">
             ${tarjetaGrafico(
                 'Estado de resultados 2025, de las ventas a la utilidad',
                 `Las ventas netas de ${fmtMoney(inc[2025].ventasNetas)} dejan ${fmtMoney(inc[2025].utilidadNeta)}
@@ -247,6 +247,8 @@ function renderDashboard(container) {
                 'chart-cascada-resultados',
                 `<span class="chart-card__tag">USD</span>`
             )}
+        </div>
+        <div class="grid-1">
             ${tarjetaGrafico(
                 'Puente del ROE, 2024 → 2025',
                 `El ROE pasa de ${fmtPct(roe24.value * 100)} a ${fmtPct(roe25.value * 100)}:

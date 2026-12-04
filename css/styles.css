@@ -1596,11 +1596,18 @@ td.control-error {
 
 .tablero-seccion > .nota-formato { margin-bottom: var(--space-4); }
 
+/* Una sola columna: para los gráficos que necesitan todo el ancho. */
+.grid-1 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
 /* ── Tira de indicadores ───────────────────────────────────────────────── */
 
 .kpi-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(212px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: var(--space-3);
     margin-bottom: var(--space-6);
 }

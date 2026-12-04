@@ -1017,7 +1017,7 @@ function dibujarWaterfallChart(g) {
     if (!ctx) return;
 
     const c = chartPalette();
-    const padding = { top: 34, right: 20, bottom: 76, left: 70 };
+    const padding = { top: 34, right: 20, bottom: 76, left: 84 };
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
     g.padding = padding;
@@ -1110,7 +1110,7 @@ function dibujarWaterfallChart(g) {
 
     if (options.yLabel) {
         ctx.save();
-        ctx.translate(16, padding.top + chartHeight / 2);
+        ctx.translate(14, padding.top + chartHeight / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.textAlign = 'center';
         ctx.fillStyle = c.muted;
@@ -1125,7 +1125,7 @@ function dibujarWaterfallChart(g) {
 /** Índice del paso de la cascada más cercano al puntero. */
 function indicePaso(g, x) {
     const { lienzo, pasos } = g;
-    const padding = g.padding || { left: 70, right: 20 };
+    const padding = g.padding || { left: 84, right: 20 };
     const chartWidth = lienzo.width - padding.left - padding.right;
     const anchoPaso = chartWidth / pasos.length;
     const indice = Math.floor((x - padding.left) / anchoPaso);

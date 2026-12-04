@@ -24,6 +24,10 @@
  */
 const BASE = (process.env.BASE_URL || 'http://localhost:8000').replace(/\/+$/, '');
 
+// El sitio publicado está en un servidor remoto: la red puede tardar más
+// que en local, y un tiempo de espera corto daría fallos falsos.
+const ESPERA = parseInt(process.env.ESPERA || '60000', 10);
+
 let playwright;
 try {
     playwright = require('playwright');
@@ -85,6 +89,8 @@ function navegadoresDisponibles() {
 async function leerModulos(browser) {
     const contexto = await browser.newContext();
     const pagina = await contexto.newPage();
+    pagina.setDefaultNavigationTimeout(ESPERA);
+    pagina.setDefaultTimeout(ESPERA);
     try {
         await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
         const configuracion = await pagina.evaluate(() => {
@@ -113,6 +119,8 @@ async function leerModulos(browser) {
 async function verificarPagina(browser, modulo) {
     const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const pagina = await contexto.newPage();
+    pagina.setDefaultNavigationTimeout(ESPERA);
+    pagina.setDefaultTimeout(ESPERA);
 
     const errores = [];
     pagina.on('console', (msg) => {
@@ -146,6 +154,8 @@ async function verificarPagina(browser, modulo) {
 async function verificarNavegacion(browser) {
     const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const pagina = await contexto.newPage();
+    pagina.setDefaultNavigationTimeout(ESPERA);
+    pagina.setDefaultTimeout(ESPERA);
     const errores = [];
     pagina.on('pageerror', (e) => errores.push(String(e.message)));
 
@@ -184,6 +194,8 @@ async function verificarNavegacion(browser) {
 async function verificarCaptura(browser) {
     const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const pagina = await contexto.newPage();
+    pagina.setDefaultNavigationTimeout(ESPERA);
+    pagina.setDefaultTimeout(ESPERA);
 
     await pagina.goto(BASE + '/modulo/1/', { waitUntil: 'networkidle' });
     await pagina.waitForSelector('#accounts-body input');
@@ -210,6 +222,8 @@ async function verificarCaptura(browser) {
 async function verificarGraficos(browser) {
     const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const pagina = await contexto.newPage();
+    pagina.setDefaultNavigationTimeout(ESPERA);
+    pagina.setDefaultTimeout(ESPERA);
 
     await pagina.goto(BASE + '/modulo/6/', { waitUntil: 'networkidle' });
     await pagina.waitForSelector('#app h2');
