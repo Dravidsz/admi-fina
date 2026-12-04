@@ -260,11 +260,13 @@ function dibujarLeyenda(ctx, series, x, y, c) {
     ctx.textAlign = 'left';
     ctx.font = `11px ${c.font}`;
 
-    const anchoMax = Math.max.apply(null, series.map(s => ctx.measureText(s.nombre).width));
-    const ancho = anchoMax + 26;
+    // El ancho de cada entrada se mide antes de dibujar: si no, la leyenda
+    // se sale del lienzo cuando hay más de dos series.
+    const anchos = series.map(s => ctx.measureText(s.nombre).width + 26);
+    const total = anchos.reduce((suma, ancho) => suma + ancho, 0);
 
-    let cursor = x - ancho;
-    series.forEach(s => {
+    let cursor = x - total;
+    series.forEach((s, i) => {
         ctx.fillStyle = s.color;
         ctx.beginPath();
         ctx.arc(cursor + 5, y - 4, 4, 0, Math.PI * 2);
@@ -273,8 +275,36 @@ function dibujarLeyenda(ctx, series, x, y, c) {
         ctx.fillStyle = c.muted;
         ctx.textAlign = 'left';
         ctx.fillText(s.nombre, cursor + 14, y);
-        cursor += ancho;
+        cursor += anchos[i];
     });
+}
+
+/**
+ * Parte un texto en líneas que caben en un ancho dado.
+ * Si el texto no cabe en `maxLineas`, la última termina en «…».
+ */
+function envolverTexto(ctx, texto, maxAncho, maxLineas) {
+    const palabras = String(texto).split(/\s+/).filter(Boolean);
+    const lineas = [];
+    let actual = '';
+
+    palabras.forEach(palabra => {
+        const tentativa = actual ? actual + ' ' + palabra : palabra;
+        if (actual && ctx.measureText(tentativa).width > maxAncho) {
+            lineas.push(actual);
+            actual = palabra;
+        } else {
+            actual = tentativa;
+        }
+    });
+    if (actual) lineas.push(actual);
+
+    if (lineas.length > maxLineas) {
+        const recorte = lineas.slice(0, maxLineas);
+        recorte[maxLineas - 1] = recorte[maxLineas - 1] + '…';
+        return recorte;
+    }
+    return lineas;
 }
 
 /** Descripción del gráfico para lectores de pantalla. */
@@ -1059,15 +1089,15 @@ function dibujarWaterfallChart(g) {
         ctx.textAlign = 'center';
         ctx.fillText(etiquetaValor, centro, yA - 7);
 
-        // Etiqueta del paso, inclinada cuando hay muchas
-        ctx.save();
-        ctx.translate(centro, height - padding.bottom + 14);
-        if (pasos.length > 5) ctx.rotate(Math.PI / 7);
-        ctx.textAlign = 'left';
+        // Etiqueta del paso: en dos líneas cuando hay muchos pasos, para que
+        // no se pisen unas con otras ni se salgan del lienzo.
         ctx.fillStyle = c.muted;
         ctx.font = `11px ${c.font}`;
-        ctx.fillText(paso.etiqueta, 0, 0);
-        ctx.restore();
+        ctx.textAlign = 'center';
+        const lineas = envolverTexto(ctx, paso.etiqueta, Math.max(40, anchoPaso - 6), 2);
+        lineas.forEach((linea, k) => {
+            ctx.fillText(linea, centro, height - padding.bottom + 14 + k * 12);
+        });
     });
 
     // Eje vertical

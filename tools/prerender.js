@@ -273,6 +273,10 @@ async function principal() {
     copiar(path.join(RAIZ, 'docs'), path.join(DESTINO, 'docs'));
     copiar(path.join(RAIZ, 'manifest.webmanifest'), path.join(DESTINO, 'manifest.webmanifest'));
 
+    // El navegador pide el icono en la raíz del sitio, sin carpeta. Sin
+    // este archivo, la pestaña del navegador muestra un icono roto.
+    copiar(path.join(RAIZ, 'assets', 'favicon.ico'), path.join(DESTINO, 'favicon.ico'));
+
     // El manual lleva su propia ficha de indexación.
     const manual = path.join(DESTINO, 'docs', 'manual', 'manual.html');
     if (fs.existsSync(manual)) {
