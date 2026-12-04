@@ -71,6 +71,16 @@
     --cat-liquidez:            #2862C7;
     --cat-utilizacion_deudas:  #7A5AF0;
 
+    /* ── 5 · Colores de series (gráficos) ─────────────────────────────────
+       Son los mismos tonos del semáforo de categorías: el aplicativo tiene
+       una sola paleta. El orden importa: la primera serie de cada gráfico
+       es siempre el azul de marca. */
+    --viz-1: #2862C7;   /* azul de marca */
+    --viz-2: #1E8E4A;   /* verde */
+    --viz-3: #C9820B;   /* ámbar */
+    --viz-4: #7A5AF0;   /* violeta */
+    --viz-5: #55606E;   /* pizarra */
+
     /* ── 6 · Bordes ──────────────────────────────────────────────────────── */
     --border:        #E4E7EC;
     --border-subtle: #F1F2F6;
@@ -1562,3 +1572,637 @@ td.control-error {
     border: 0;
 }
 
+
+/* =========================================================================
+   15 · TABLERO DE GRÁFICOS (MÓDULO 9)
+   =========================================================================
+   Los indicadores van en una tira de tarjetas pequeñas y los gráficos en
+   una retícula de dos columnas. Los lienzos se dibujan a la resolución real
+   de la pantalla y la capa de información aparece al pasar el puntero.
+   ========================================================================= */
+
+.tablero-seccion {
+    margin-bottom: var(--space-6);
+}
+
+.tablero-seccion:last-child { margin-bottom: 0; }
+
+.tablero-seccion h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--brand-strong);
+}
+
+.tablero-seccion > .nota-formato { margin-bottom: var(--space-4); }
+
+/* ── Tira de indicadores ───────────────────────────────────────────────── */
+
+.kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(212px, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+}
+
+.kpi {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    box-shadow: var(--shadow-sm);
+}
+
+.kpi__etiqueta {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.kpi__valor {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--brand-strong);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.kpi__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
+
+.kpi__nota { color: var(--muted-2); }
+
+/* ── Chips de variación ────────────────────────────────────────────────── */
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.chip--favorable   { background: var(--success-bg); color: var(--success-ink); }
+.chip--desfavorable { background: var(--danger-bg);  color: var(--danger-ink); }
+.chip--neutro      { background: var(--surface-3);   color: var(--ink-2); }
+
+/* ── Tarjeta de gráfico ────────────────────────────────────────────────── */
+
+.chart-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.chart-card__head h3 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.chart-card__tag {
+    flex: none;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.chart-card__lectura {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.chart-card .canvas-container { margin-bottom: 0; }
+
+/* ── Anillo de composición ─────────────────────────────────────────────── */
+
+.donut-chart {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+}
+
+.donut-chart__grafico {
+    width: 220px;
+    height: 220px;
+    flex: 0 0 auto;
+}
+
+.donut-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1 1 190px;
+    font-size: var(--text-sm);
+}
+
+.donut-legend li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.donut-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex: none;
+}
+
+.donut-legend__nombre {
+    flex: 1 1 auto;
+    color: var(--ink-2);
+}
+
+.donut-legend b {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.donut-legend__parte {
+    min-width: 3.8rem;
+    text-align: right;
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
+
+/* ── Capa de información del gráfico ───────────────────────────────────── */
+
+.chart-tooltip {
+    position: absolute;
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.chart-tooltip[hidden] { display: none; }
+
+.chart-tooltip__titulo {
+    margin-bottom: 2px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.chart-tooltip__fila {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ink-2);
+}
+
+.chart-tooltip__fila i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.chart-tooltip__nombre { flex: 1 1 auto; }
+
+.chart-tooltip__fila b {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   16 · ASISTENTE DE IA (MÓDULO 10)
+   =========================================================================
+   Dos columnas: la configuración de la conexión a la izquierda y la
+   conversación a la derecha. En pantallas estrechas la configuración baja
+   arriba de la conversación.
+   ========================================================================= */
+
+.ia-layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.ia-panel {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+.ia-panel h3 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--brand-strong);
+}
+
+.ia-modo {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.ia-modo__opcion {
+    flex: 1 1 0;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast),
+                color var(--transition-fast);
+}
+
+.ia-modo__opcion:hover { border-color: var(--brand); color: var(--brand-strong); }
+
+.ia-modo__opcion.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--on-brand);
+}
+
+.ia-clave {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.ia-clave input { flex: 1 1 auto; min-width: 0; }
+
+.ia-clave__ver {
+    flex: none;
+    width: 2.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: var(--text-base);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ia-clave__ver:hover { border-color: var(--brand); color: var(--brand-strong); }
+
+.ia-check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+}
+
+.ia-check input {
+    width: auto;
+    margin-top: 2px;
+    flex: none;
+}
+
+.ia-estado {
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.ia-estado--ok       { background: var(--success-bg); color: var(--success-ink); }
+.ia-estado--warning  { background: var(--warning-bg); color: var(--warning-ink); }
+.ia-estado--error    { background: var(--danger-bg);  color: var(--danger-ink); }
+
+.ia-panel__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.ia-panel__acciones .btn { margin: 0; }
+
+/* ── Conversación ──────────────────────────────────────────────────────── */
+
+.ia-chat {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.ia-chat__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-chat__titulo {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.ia-chat__estado {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+}
+
+.ia-transcript {
+    flex: 1 1 auto;
+    min-height: 340px;
+    max-height: 560px;
+    overflow-y: auto;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    background: var(--bg);
+}
+
+.ia-msj {
+    max-width: 100%;
+    animation: ia-entra 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ia-entra {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ia-msj { animation: none; }
+}
+
+.ia-msj__rol {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.ia-msj--usuario {
+    align-self: flex-end;
+    max-width: 78%;
+    padding: var(--space-3);
+    border: 1px solid var(--info-line);
+    border-radius: var(--radius);
+    background: var(--brand-tint);
+}
+
+.ia-msj--ia { align-self: stretch; }
+
+.ia-msj__titulo {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--brand-strong);
+}
+
+.ia-msj__texto {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--ink-2);
+}
+
+.ia-msj__lista {
+    margin: 0 0 var(--space-2);
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--ink-2);
+}
+
+.ia-msj__cifras { margin-bottom: var(--space-3); }
+
+.ia-msj--error .ia-msj__texto {
+    padding: var(--space-3);
+    border: 1px solid var(--danger-line);
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    color: var(--danger-ink);
+}
+
+.ia-vacio {
+    margin: auto;
+    max-width: 56ch;
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+.ia-vacio__titulo {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.ia-vacio__texto {
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--muted);
+}
+
+.ia-esperando {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ia-puntos {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.ia-puntos i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted-2);
+    animation: ia-pulso 1.2s ease-in-out infinite;
+}
+
+.ia-puntos i:nth-child(2) { animation-delay: 0.15s; }
+.ia-puntos i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes ia-pulso {
+    0%, 60%, 100% { opacity: 0.25; }
+    30%           { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ia-puntos i { animation: none; opacity: 0.6; }
+}
+
+/* ── Sugerencias y redactar ────────────────────────────────────────────── */
+
+.ia-sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    background: var(--surface-2);
+}
+
+.ia-chip {
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.ia-chip:hover { border-color: var(--brand); color: var(--brand-strong); }
+
+.ia-chip:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.ia-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg);
+}
+
+.ia-composer textarea {
+    flex: 1 1 auto;
+    min-height: 44px;
+    max-height: 150px;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.ia-composer textarea:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-tint);
+}
+
+.ia-composer .btn { margin: 0; flex: none; }
+
+/* ── Contexto que ve el modelo ─────────────────────────────────────────── */
+
+.ia-contexto {
+    margin-top: var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.ia-contexto__cuerpo { padding: var(--space-4); }
+
+.ia-contexto__acciones {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.ia-contexto__acciones .btn { margin: 0; }
+
+.ia-contexto__aviso {
+    font-size: var(--text-sm);
+    color: var(--success-ink);
+}
+
+.ia-json {
+    max-height: 340px;
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.55;
+    white-space: pre;
+    tab-size: 2;
+}
+
+/* =========================================================================
+   17 · RESPONSIVE DE LOS MÓDULOS NUEVOS
+   ========================================================================= */
+
+@media (max-width: 1180px) {
+    .ia-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 960px) {
+    .kpi-strip { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .ia-msj--usuario { max-width: 92%; }
+}

@@ -33,9 +33,7 @@ try {
     process.exit(0);
 }
 
-const MODULOS = [
-    // El primer módulo se publica en la portada del sitio: su título es el
-    // del aplicativo entero, no el de una sección más.
+const MODULOS_POR_DEFECTO = [
     { clave: 'capture', numero: 1, titulo: 'QBITEC', tituloExacto: true },
     { clave: 'income', numero: 2, titulo: 'Estado de resultados 2024 y 2025' },
     { clave: 'balance', numero: 3, titulo: 'Balance comparativo 2023, 2024 y 2025' },
@@ -74,6 +72,42 @@ function navegadoresDisponibles() {
         lista.push({ nombre: 'Firefox', tipo: playwright.firefox });
     } catch (e) { /* sin Firefox */ }
     return lista;
+}
+
+/**
+ * Lista de módulos del sitio.
+ *
+ * Se lee de `SITE_CONFIG`, que es la fuente de verdad del aplicativo: así
+ * la prueba sigue funcionando cuando se añade un módulo nuevo, sin tener
+ * que tocarla. Si la página no expone la configuración —porque se está
+ * probando una versión antigua— se usa la lista de reserva.
+ */
+async function leerModulos(browser) {
+    const contexto = await browser.newContext();
+    const pagina = await contexto.newPage();
+    try {
+        await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+        const configuracion = await pagina.evaluate(() => {
+            if (!window.SITE_CONFIG) return null;
+            const salida = [];
+            for (const clave of Object.keys(window.SITE_CONFIG.modulos)) {
+                const m = window.SITE_CONFIG.modulos[clave];
+                salida.push({ clave, numero: m.numero, titulo: m.titulo });
+            }
+            return salida;
+        });
+        await contexto.close();
+        if (!configuracion || configuracion.length === 0) return MODULOS_POR_DEFECTO;
+        return configuracion.map(m => ({
+            clave: m.clave,
+            numero: m.numero,
+            titulo: m.clave === 'capture' ? 'QBITEC' : m.titulo,
+            tituloExacto: m.clave === 'capture'
+        }));
+    } catch (e) {
+        await contexto.close();
+        return MODULOS_POR_DEFECTO;
+    }
 }
 
 async function verificarPagina(browser, modulo) {
@@ -224,7 +258,8 @@ async function principal() {
         }
 
         try {
-            for (const modulo of MODULOS) {
+            const modulos = await leerModulos(browser);
+            for (const modulo of modulos) {
                 await verificarPagina(browser, modulo);
             }
             await verificarNavegacion(browser);

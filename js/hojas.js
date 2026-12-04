@@ -876,6 +876,151 @@ function celdaEvidencia(valor, tipo) {
 
 /* ── Hojas por módulo ───────────────────────────────────────────────────── */
 
+/* ── Hoja 9 · Tablero de gráficos ────────────────────────────────────────── */
+
+/**
+ * Datos que el tablero de gráficos dibuja.
+ *
+ * La hoja deja las series en filas y en columnas, de modo que la hoja de
+ * cálculo pueda graficarlas sin volver a escribir las cifras: es el mismo
+ * motor el que las produce.
+ */
+function hojaTablero(ctx) {
+    const { inc24, inc25, bal24, bal25, cf24, cf25, ratios, dupont } = ctx;
+    const bal23 = calcBalance(ctx.accounts, ctx.params, 2023);
+    const filas = [];
+
+    filas.push(filaTitulo('9. Tablero de gráficos — datos de las series'));
+    filas.push(filaNota('Cifras calculadas por el aplicativo a partir de la captura vigente. Son las mismas '
+        + 'que dibuja el módulo 9, listas para graficar en la hoja de cálculo.', 6));
+
+    // ── Magnitudes por ejercicio ──────────────────────────────────────────
+    filas.push(filaSeccion('Magnitudes por ejercicio', 6));
+    filas.push(filaEncabezada(['Concepto', '2023', '2024', '2025', 'Δ USD 2025 vs 2024', '']));
+    const magnitudes = [
+        ['Ventas netas', null, inc24.ventasNetas, inc25.ventasNetas],
+        ['Utilidad neta', null, inc24.utilidadNeta, inc25.utilidadNeta],
+        ['Total activos', bal23.totalActivos, bal24.totalActivos, bal25.totalActivos],
+        ['Total pasivos', bal23.totalPasivos, bal24.totalPasivos, bal25.totalPasivos],
+        ['Capital contable', bal23.capitalContable, bal24.capitalContable, bal25.capitalContable],
+        ['Activo circulante', bal23.activoCirculante, bal24.activoCirculante, bal25.activoCirculante],
+        ['Pasivo circulante', bal23.pasivoCirculante, bal24.pasivoCirculante, bal25.pasivoCirculante],
+        ['Caja y bancos', bal23.caja, bal24.caja, bal25.caja]
+    ];
+    magnitudes.forEach(([nombre, v23, v24, v25]) => {
+        const delta = esNumero(v25) && esNumero(v24) ? v25 - v24 : null;
+        filas.push(filaHoja([
+            celdaTexto(nombre),
+            celdaNum(v23),
+            celdaNum(v24),
+            celdaNum(v25, 6),
+            celdaNum(delta),
+            celdaTexto('')
+        ]));
+    });
+
+    // ── Cascada del estado de resultados 2025 ─────────────────────────────
+    filas.push(filaSeccion('Cascada del estado de resultados 2025', 6));
+    filas.push(filaEncabezada(['Paso', 'Importe', 'Acumulado', '', '', '']));
+    const cascada = [
+        ['Ventas netas', inc25.ventasNetas],
+        ['Costo de ventas', -inc25.costoVentas],
+        ['Utilidad bruta', inc25.utilidadBruta],
+        ['Gastos de operación', -inc25.gastosOperativos],
+        ['Utilidad de operación', inc25.uaii],
+        ['Ingresos financieros', inc25.ingresosFinancieros],
+        ['Gastos por intereses', -inc25.intereses],
+        ['Pérdidas extraordinarias', -inc25.perdidasExtra],
+        ['Utilidad antes de impuestos', inc25.uai],
+        ['ISR del periodo', -inc25.isr],
+        ['Utilidad neta', inc25.utilidadNeta]
+    ];
+    let acumulado = 0;
+    cascada.forEach(([nombre, importe]) => {
+        const esTotal = ['Ventas netas', 'Utilidad bruta', 'Utilidad de operación',
+            'Utilidad antes de impuestos', 'Utilidad neta'].includes(nombre);
+        acumulado = esTotal ? importe : acumulado + importe;
+        filas.push(filaHoja([
+            celdaTexto(nombre, esTotal ? 17 : 3),
+            celdaNum(importe),
+            celdaNum(acumulado),
+            celdaTexto(''),
+            celdaTexto(''),
+            celdaTexto('')
+        ]));
+    });
+
+    // ── Puente del ROE ─────────────────────────────────────────────────────
+    filas.push(filaSeccion('Puente del ROE, 2024 → 2025', 6));
+    filas.push(filaEncabezada(['Factor', '2024', '2025', 'Aporte (p.p.)', '', '']));
+    const factores = [
+        ['Margen neto (m)', dupont[2024].m, dupont[2025].m, dupont.aportes.margen],
+        ['Rotación de activos (t)', dupont[2024].t, dupont[2025].t, dupont.aportes.rotacion],
+        ['Multiplicador (L)', dupont[2024].L, dupont[2025].L, dupont.aportes.apalancamiento],
+        ['ROA', dupont[2024].roa, dupont[2025].roa, null],
+        ['ROE', dupont[2024].roe, dupont[2025].roe, dupont.aportes.total]
+    ];
+    factores.forEach(([nombre, v24, v25, aporte]) => {
+        filas.push(filaHoja([
+            celdaTexto(nombre, nombre === 'ROE' ? 17 : 3),
+            celdaFactor(v24),
+            celdaFactor(v25, true),
+            aporte === null ? celdaTexto('') : celdaPuntos(aporte * 100),
+            celdaTexto(''),
+            celdaTexto('')
+        ]));
+    });
+
+    // ── Flujo de efectivo por actividad ───────────────────────────────────
+    filas.push(filaSeccion('Flujo de efectivo por actividad', 6));
+    filas.push(filaEncabezada(['Concepto', '2024', '2025', 'Δ USD', '', '']));
+    const flujos = [
+        ['Flujo neto de operación', cf24.op.operacion, cf25.op.operacion],
+        ['Flujo neto de inversión', cf24.inv.inversion, cf25.inv.inversion],
+        ['Flujo neto de financiamiento', cf24.fin.financiamiento, cf25.fin.financiamiento],
+        ['Flujo de efectivo libre', cf24.flujoLibre, cf25.flujoLibre],
+        ['Caja final', cf24.cajaFin, cf25.cajaFin]
+    ];
+    flujos.forEach(([nombre, v24, v25]) => {
+        filas.push(filaHoja([
+            celdaTexto(nombre),
+            celdaNum(v24),
+            celdaNum(v25, 6),
+            celdaNum(esNumero(v25) && esNumero(v24) ? v25 - v24 : null),
+            celdaTexto(''),
+            celdaTexto('')
+        ]));
+    });
+
+    // ── Razones contra la industria ───────────────────────────────────────
+    filas.push(filaSeccion('Razones: 2024, 2025 e industria', 6));
+    filas.push(filaEncabezada(['Razón', '2024', '2025', 'Industria', 'Δ p.p. o Δ veces', '']));
+    RATIO_DEFS.forEach(def => {
+        const r24 = ratios[2024][def.key];
+        const r25 = ratios[2025][def.key];
+        const tipo = TIPO_EXCEL_RAZON[def.key];
+        const delta = esNumero(r25.value) && esNumero(r24.value)
+            ? (tipo === 'pct' ? (r25.value - r24.value) * 100 : r25.value - r24.value)
+            : null;
+        filas.push(filaHoja([
+            celdaTexto(def.nombre),
+            celdaRazon(r24.value, tipo),
+            celdaRazon(r25.value, tipo, true),
+            celdaRazon(r24.ref, tipo),
+            tipo === 'pct' ? celdaPuntos(delta) : celdaNum(delta),
+            celdaTexto('')
+        ]));
+    });
+
+    return { nombre: '9. Tablero de gráficos', anchos: [38, 16, 16, 16, 18, 12], filas };
+}
+
+/** Celda de un factor de Du Pont: cuatro decimales. */
+function celdaFactor(valor, negrita = false) {
+    if (!esNumero(valor)) return celdaTexto(TEXTO_SIN_DATOS, 3);
+    return { t: 'n', v: valor, s: negrita ? 10 : 9 };
+}
+
 /**
  * Qué hojas exporta cada módulo del aplicativo.
  *
@@ -917,6 +1062,10 @@ const HOJAS_POR_MODULO = {
     questions: {
         titulo: 'Preguntas de análisis',
         hojas: ctx => hojasPreguntas(ctx)
+    },
+    dashboard: {
+        titulo: 'Tablero de gráficos',
+        hojas: ctx => [hojaTablero(ctx)]
     }
 };
 

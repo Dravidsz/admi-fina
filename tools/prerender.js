@@ -206,12 +206,21 @@ async function principal() {
 
     const claves = Object.keys(configuracion.modulos);
     const paginas = [];
+    const fallidos = [];
 
     for (const clave of claves) {
         const meta = configuracion.modulos[clave];
 
         // Se renderiza el módulo y se guarda lo que quedó en pantalla.
-        window.loadModule(clave);
+        try {
+            window.loadModule(clave);
+        } catch (e) {
+            // Un módulo que no se dibuja no debe tumbar el sitio entero:
+            // se avisa y se sigue con los demás.
+            console.error(`  ! El módulo ${meta.numero} (${clave}) no se pudo renderizar: ${e.message}`);
+            fallidos.push(clave);
+            continue;
+        }
         const contenido = document.getElementById('app').innerHTML;
 
         const url = meta.numero === 1 ? ORIGEN + '/' : ORIGEN + '/' + meta.ruta;

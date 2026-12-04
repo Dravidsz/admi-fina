@@ -163,7 +163,7 @@ sandbox.ctx = ctx;
 
 console.log('\n--- Hojas por módulo ---');
 
-const MODULOS = ['capture', 'income', 'balance', 'cashflow', 'ratios', 'analysis', 'indicators', 'questions'];
+const MODULOS = ['capture', 'income', 'balance', 'cashflow', 'ratios', 'analysis', 'indicators', 'questions', 'dashboard'];
 
 MODULOS.forEach(modulo => {
     const hojas = evaluar(`hojasDelModulo(${JSON.stringify(modulo)}, ctx)`);

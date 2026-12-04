@@ -38,11 +38,11 @@ app.get('/favicon.ico', (req, res) => {
 // rutas relativas de los recursos sigan apuntando a la raíz del sitio.
 
 // La forma sin barra final se redirige a la canónica, con barra.
-app.get(/^\/modulo\/([1-8])$/, (req, res) => {
+app.get(/^\/modulo\/([1-9]|10)$/, (req, res) => {
     res.redirect(301, `/modulo/${req.params[0]}/`);
 });
 
-app.get(/^\/modulo\/([1-8])\/$/, (req, res) => {
+app.get(/^\/modulo\/([1-9]|10)\/$/, (req, res) => {
     const indice = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
     const conBase = indice.replace('<head>', '<head>\n    <base href="/">');
     res.setHeader('Cache-Control', 'no-cache');
@@ -52,6 +52,39 @@ app.get(/^\/modulo\/([1-8])\/$/, (req, res) => {
 // ── Salud del backend ─────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', app: 'QBITEC', timestamp: new Date().toISOString() });
+});
+
+// ── Proxy para el asistente de IA ─────────────────────────────────────────
+// Algunos proveedores (OpenAI, Anthropic, Gemini) no permiten que el
+// navegador los llame directamente: bloquean el origen por CORS. Este proxy
+// reenvía la petición desde el servidor, que no tiene esa restricción.
+//
+// Es una ayuda de desarrollo: la clave la envía el navegador y no se guarda
+// aquí, pero el proxy no filtra destinos. En un despliegue real, el proxy
+// debe vivir junto a la clave, no en el navegador.
+app.use('/api', express.json({ limit: '1mb' }));
+
+app.post('/api/proxy', async (req, res) => {
+    const { url, method = 'POST', headers = {}, body } = req.body || {};
+
+    if (!url || !/^https?:\/\//i.test(url)) {
+        return res.status(400).json({ error: 'La dirección del endpoint no es válida.' });
+    }
+
+    try {
+        const respuesta = await fetch(url, {
+            method: String(method).toUpperCase(),
+            headers,
+            body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        const texto = await respuesta.text();
+        res.status(respuesta.status);
+        res.type(respuesta.headers.get('content-type') || 'application/json').send(texto);
+    } catch (error) {
+        res.status(502).json({
+            error: 'No se pudo completar la solicitud: ' + (error && error.message ? error.message : 'error de red')
+        });
+    }
 });
 
 // ── Página principal ──────────────────────────────────────────────────────

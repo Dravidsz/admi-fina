@@ -665,7 +665,7 @@ function responderIA(intencion, consulta) {
             return {
                 titulo: 'El impuesto sobre la renta',
                 resumen: `El ISR del periodo es ${fmtMoney(inc25.isr)}, sobre una utilidad antes de impuestos de
-                    ${fmtMoney(inc25.uai)}: una tasa efectiva de ${esNumero(tasaEfectiva) ? fmtPct(tasaEfectiva) : TEXTO_SIN_DATOS)}
+                    ${fmtMoney(inc25.uai)}: una tasa efectiva de ${esNumero(tasaEfectiva) ? fmtPct(tasaEfectiva) : TEXTO_SIN_DATOS}
                     (la tasa del caso es ${fmtPct(aNumero(params.isr, 0) * 100)}).`,
                 puntos: [
                     `El escudo fiscal de 2025 —ahorro de ISR por depreciación y amortización— es
@@ -1089,14 +1089,17 @@ function renderAssistant(container) {
     pintarConversacionIA();
 
     // ── Conexión ─────────────────────────────────────────────────────────
-    const selProveedor = div.querySelector('#ia-proveedor');
-    const inModelo = div.querySelector('#ia-modelo');
-    const inEndpoint = div.querySelector('#ia-endpoint');
-    const inClave = div.querySelector('#ia-clave');
-    const selContexto = div.querySelector('#ia-contexto');
-    const chkProxy = div.querySelector('#ia-proxy');
-    const estado = div.querySelector('#ia-estado');
-    const ayuda = div.querySelector('#ia-ayuda');
+    // Los campos del formulario viven en `layout` y en `detalle`, que son
+    // hermanos del encabezado dentro de `container`: se buscan desde el
+    // contenedor, no desde el encabezado.
+    const selProveedor = container.querySelector('#ia-proveedor');
+    const inModelo = container.querySelector('#ia-modelo');
+    const inEndpoint = container.querySelector('#ia-endpoint');
+    const inClave = container.querySelector('#ia-clave');
+    const selContexto = container.querySelector('#ia-contexto');
+    const chkProxy = container.querySelector('#ia-proxy');
+    const estado = container.querySelector('#ia-estado');
+    const ayuda = container.querySelector('#ia-ayuda');
 
     /** Configuración que hay en pantalla ahora mismo. */
     function configActual() {
@@ -1119,7 +1122,7 @@ function renderAssistant(container) {
         return cfg;
     }
 
-    div.querySelectorAll('[data-modo]').forEach(boton => {
+    container.querySelectorAll('[data-modo]').forEach(boton => {
         boton.addEventListener('click', () => {
             const modo = boton.dataset.modo;
             if (modo === 'local') {
@@ -1153,27 +1156,27 @@ function renderAssistant(container) {
     });
     chkProxy.addEventListener('change', persistir);
 
-    div.querySelector('#ia-ver-clave').addEventListener('click', () => {
+    container.querySelector('#ia-ver-clave').addEventListener('click', () => {
         const visible = inClave.type === 'text';
         inClave.type = visible ? 'password' : 'text';
-        div.querySelector('#ia-ver-clave').setAttribute('aria-pressed', String(!visible));
+        container.querySelector('#ia-ver-clave').setAttribute('aria-pressed', String(!visible));
     });
 
-    div.querySelector('#ia-validar').addEventListener('click', () => {
+    container.querySelector('#ia-validar').addEventListener('click', () => {
         const cfg = persistir();
         const resultado = validarConfigIA(cfg);
         estado.className = `ia-estado ${resultado.ok ? 'ia-estado--ok' : 'ia-estado--error'}`;
         estado.textContent = resultado.mensaje;
     });
 
-    div.querySelector('#ia-limpiar').addEventListener('click', () => {
+    container.querySelector('#ia-limpiar').addEventListener('click', () => {
         conversacionIA = [];
         pintarConversacionIA();
     });
 
-    div.querySelector('#ia-copiar').addEventListener('click', () => {
-        const aviso = div.querySelector('#ia-copiar-aviso');
-        const texto = div.querySelector('.ia-json').textContent;
+    container.querySelector('#ia-copiar').addEventListener('click', () => {
+        const aviso = container.querySelector('#ia-copiar-aviso');
+        const texto = container.querySelector('.ia-json').textContent;
         copiarTexto(texto).then(() => {
             aviso.textContent = 'Contexto copiado al portapapeles.';
             setTimeout(() => { aviso.textContent = ''; }, 2500);
@@ -1183,9 +1186,9 @@ function renderAssistant(container) {
     });
 
     // ── Conversación ─────────────────────────────────────────────────────
-    const form = div.querySelector('#ia-composer');
-    const area = div.querySelector('#ia-mensaje');
-    const enviar = div.querySelector('#ia-enviar');
+    const form = container.querySelector('#ia-composer');
+    const area = container.querySelector('#ia-mensaje');
+    const enviar = container.querySelector('#ia-enviar');
 
     form.addEventListener('submit', evento => {
         evento.preventDefault();
@@ -1203,7 +1206,7 @@ function renderAssistant(container) {
     });
 
     // Sugerencias
-    const sugerencias = div.querySelector('#ia-sugerencias');
+    const sugerencias = container.querySelector('#ia-sugerencias');
     SUGERENCIAS_IA.forEach(pregunta => {
         const chip = document.createElement('button');
         chip.type = 'button';

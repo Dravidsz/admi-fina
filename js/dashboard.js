@@ -232,8 +232,8 @@ function renderDashboard(container) {
     div.appendChild(indicadores);
 
     // ── Rentabilidad ──────────────────────────────────────────────────────
-    const seccionRentabilidad = document.createElement('div');
-    seccionRentabilidad.className = 'module';
+    const seccionRentabilidad = document.createElement('section');
+    seccionRentabilidad.className = 'tablero-seccion';
     seccionRentabilidad.innerHTML = `
         <h3>Rentabilidad</h3>
         <p class="nota-formato">De dónde sale la utilidad y qué la mueve: la cascada del estado de resultados
@@ -261,8 +261,8 @@ function renderDashboard(container) {
     div.appendChild(seccionRentabilidad);
 
     // ── Balance ───────────────────────────────────────────────────────────
-    const seccionBalance = document.createElement('div');
-    seccionBalance.className = 'module';
+    const seccionBalance = document.createElement('section');
+    seccionBalance.className = 'tablero-seccion';
     seccionBalance.innerHTML = `
         <h3>Balance</h3>
         <p class="nota-formato">Los tres años que el caso permite comparar y la composición de cada lado
@@ -299,8 +299,8 @@ function renderDashboard(container) {
     div.appendChild(seccionBalance);
 
     // ── Razones ───────────────────────────────────────────────────────────
-    const seccionRazones = document.createElement('div');
-    seccionRazones.className = 'module';
+    const seccionRazones = document.createElement('section');
+    seccionRazones.className = 'tablero-seccion';
 
     const razonesPct = ['margenUtilidad', 'roa', 'roe', 'deudasActivos'];
     const razonesVeces = ['razonCirculante', 'razonRapida', 'rotacionCxc', 'rotacionInventario'];
@@ -341,8 +341,8 @@ function renderDashboard(container) {
     div.appendChild(seccionRazones);
 
     // ── Flujo de efectivo ─────────────────────────────────────────────────
-    const seccionFlujo = document.createElement('div');
-    seccionFlujo.className = 'module';
+    const seccionFlujo = document.createElement('section');
+    seccionFlujo.className = 'tablero-seccion';
     seccionFlujo.innerHTML = `
         <h3>Flujo de efectivo</h3>
         <p class="nota-formato">De dónde salió —y a dónde fue— el efectivo de 2025. La cascada de caja

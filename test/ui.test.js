@@ -32,7 +32,7 @@ setTimeout(() => {
 
     // Verificar menú
     const menuButtons = document.querySelectorAll('#main-menu button');
-    check(menuButtons.length === 8, 'Hay 8 botones de menú');
+    check(menuButtons.length === 10, 'Hay 10 botones de menú');
 
     // Verificar módulo inicial
     const app = document.getElementById('app');
