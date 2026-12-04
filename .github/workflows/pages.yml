@@ -1,0 +1,61 @@
+name: Publicar el sitio
+
+# El sitio se publica como páginas estáticas en GitHub Pages. El generador
+# (`tools/prerender.js`) deja una URL real por módulo, con su propio título,
+# su descripción y su contenido: es lo que un buscador puede indexar.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un despliegue cancela al anterior si aún no ha terminado: no hace falta
+# publicar dos veces la misma versión.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    name: Construir el sitio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar el generador
+        # Solo hace falta jsdom: el generador monta la aplicación en un
+        # navegador sin cabeza para renderizar cada módulo.
+        run: npm install --no-save --no-audit --no-fund jsdom@^24.0.0
+
+      - name: Generar las páginas
+        env:
+          SITE_ORIGIN: https://dravidsz.github.io/admi-fina
+        run: node tools/prerender.js
+
+      - name: Subir el sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    name: Publicar
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: publicar
+        uses: actions/deploy-pages@v4

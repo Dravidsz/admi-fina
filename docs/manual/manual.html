@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Manual de uso — Aplicativo de análisis financiero · Industrias Plásticas Altamira, S.A.</title>
+<title>Manual de uso — QBITEC · Aplicativo de análisis financiero · Industrias Plásticas Altamira, S.A.</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
@@ -11,6 +11,20 @@
 <section class="portada">
     <div class="banda"></div>
     <div class="contenido">
+        <div class="logo-qbitec">
+            <svg viewBox="0 0 32 32" width="13mm" height="13mm" aria-hidden="true">
+                <g fill="none" stroke="#FFFFFF">
+                    <circle cx="14.5" cy="14.5" r="9.75" stroke-width="3.5"/>
+                    <path d="M20.51 20.51 25.46 25.46" stroke-width="4.4" stroke-linecap="round"/>
+                </g>
+                <g fill="#FFFFFF" opacity="0.7">
+                    <path d="M8.4 18.5V15.9a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v2.6z"/>
+                    <path d="M12.2 18.5V13.7a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v4.8z"/>
+                    <path d="M16 18.5V11.5a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v7z"/>
+                </g>
+            </svg>
+            <span class="logo-qbitec__nombre">QBITEC</span>
+        </div>
         <p class="kicker">Aplicativo de análisis financiero</p>
         <h1 class="titulo">Manual de uso</h1>
         <p class="subtitulo">Industrias Plásticas Altamira, S.A.<br>
@@ -19,6 +33,7 @@
     </div>
     <div class="ficha">
         <table>
+            <tr><td class="rotulo">Aplicativo</td><td>QBITEC</td></tr>
             <tr><td class="rotulo">Documento</td><td>Manual de uso y guía de operación del aplicativo</td></tr>
             <tr><td class="rotulo">Versión</td><td>1.0 — corresponde a la versión 1.0.0 del aplicativo</td></tr>
             <tr><td class="rotulo">Fecha</td><td>30 de noviembre de 2026</td></tr>
@@ -27,7 +42,7 @@
             <tr><td class="rotulo">Proyecto</td><td>Administración Financiera — Licenciatura en Gestión y Desarrollo de Software</td></tr>
         </table>
     </div>
-    <p class="marca">Aplicativo de análisis financiero · Caso Industrias Plásticas Altamira, S.A.</p>
+    <p class="marca">QBITEC · Aplicativo de análisis financiero · Caso Industrias Plásticas Altamira, S.A.</p>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════ ÍNDICE -->
@@ -258,11 +273,11 @@ npm install</code></pre>
     </p>
     <p>Para comprobar que el backend responde, solicite el endpoint de salud:</p>
     <pre><code>curl http://localhost:8000/api/health
-# {"status":"ok","app":"Altamira Financiero","timestamp":"..."}</code></pre>
+# {"status":"ok","app":"QBITEC","timestamp":"..."}</code></pre>
 
     <h3>2.5 Detener el servidor</h3>
     <p>Vuelva a la terminal donde se ejecuta el comando y pulse <kbd>Ctrl</kbd> + <kbd>C</kbd>. El mensaje
-        <code>🚀 Altamira Financiero corriendo en http://localhost:8000</code> confirma el arranque
+        <code>🚀 QBITEC · Aplicativo de análisis financiero en http://localhost:8000</code> confirma el arranque
         correcto.</p>
 
     <h3>2.6 Problemas frecuentes de arranque</h3>
@@ -294,7 +309,9 @@ npm install</code></pre>
         <tbody>
             <tr>
                 <td>Encabezado</td><td>Banda superior</td>
-                <td>Identifica a la empresa y a la aplicación. Es fijo: no cambia al cambiar de módulo.</td>
+                <td>Identifica al software y al caso que analiza: el monograma y el nombre
+                    QBITEC, y a su lado el nombre de la empresa del caso. Es fijo: no cambia al
+                    cambiar de módulo.</td>
             </tr>
             <tr>
                 <td>Menú de módulos</td><td>Fila de botones bajo el encabezado</td>

@@ -3,8 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Industrias Plásticas Altamira, S.A. - Análisis Financiero</title>
-    <meta name="description" content="Aplicativo de análisis financiero para el caso de examen parcial de Administración Financiera.">
+
+    <!-- ══════════════════ Identidad y buscador ══════════════════
+         El título, la descripción y el canonical son los que Google
+         muestra en los resultados; `js/site.js` los actualiza al cambiar
+         de módulo, y la página estática los fija en el HTML ya servido. -->
+    <title>QBITEC — Aplicativo de análisis financiero · Industrias Plásticas Altamira, S.A.</title>
+    <meta name="description" content="QBITEC es el aplicativo web de análisis financiero del caso Industrias Plásticas Altamira, S.A.: balance comparativo, flujo de efectivo, 13 razones, Du Pont y análisis horizontal y vertical.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="author" content="Universidad Tecnológica de Panamá · Licenciatura en Gestión y Desarrollo de Software">
+    <meta name="theme-color" content="#2862C7">
+    <link rel="canonical" href="https://dravidsz.github.io/admi-fina/">
+
+    <!-- ══════════════════ Tarjetas para redes ══════════════════ -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="QBITEC">
+    <meta property="og:locale" content="es_PA">
+    <meta property="og:title" content="QBITEC — Aplicativo de análisis financiero">
+    <meta property="og:description" content="Balance comparativo, flujo de efectivo, 13 razones financieras, Du Pont y análisis horizontal y vertical del caso Altamira.">
+    <meta property="og:url" content="https://dravidsz.github.io/admi-fina/">
+    <meta property="og:image" content="https://dravidsz.github.io/admi-fina/assets/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="QBITEC — Aplicativo de análisis financiero">
+    <meta name="twitter:description" content="Balance comparativo, flujo de efectivo, 13 razones financieras, Du Pont y análisis horizontal y vertical del caso Altamira.">
+    <meta name="twitter:image" content="https://dravidsz.github.io/admi-fina/assets/icon-512.png">
+    <meta name="twitter:url" content="https://dravidsz.github.io/admi-fina/">
+
+    <!-- ══════════════════ Datos estructurados ══════════════════
+         Google usa este bloque para entender de qué trata la página y, con
+         él, habilita la vista enriquecida con nombre y descripción. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "QBITEC — Aplicativo de análisis financiero",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (navegador web moderno)",
+        "url": "https://dravidsz.github.io/admi-fina/",
+        "inLanguage": "es-PA",
+        "description": "QBITEC, aplicativo web de análisis financiero para el caso de Industrias Plásticas Altamira, S.A.: captura y validación de la balanza, estado de resultados, balance comparativo, flujo de efectivo, razones financieras con Du Pont, análisis horizontal y vertical, indicadores complementarios y respuestas a las consignas del parcial.",
+        "image": "https://dravidsz.github.io/admi-fina/assets/icon-512.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+            "@type": "CollegeOrUniversity",
+            "name": "Universidad Tecnológica de Panamá"
+        },
+        "featureList": [
+            "Captura y validación de 50 cuentas con aviso de descuadre",
+            "Estado de resultados 2024 y 2025 con utilidad por acción",
+            "Balance comparativo de 2023, 2024 y 2025",
+            "Flujo de efectivo por el método indirecto y flujo libre",
+            "Trece razones financieras con semáforo contra la industria",
+            "Descomposición del ROE en tres factores (Du Pont)",
+            "Análisis horizontal y vertical con gráficos",
+            "Escudo fiscal, P/U, costo de la política de crédito",
+            "Respuestas a las siete consignas del parcial"
+        ]
+    }
+    </script>
+
+    <!-- ══════════════════ Iconos e instalación ══════════════════ -->
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -13,13 +76,29 @@
         <!-- ══════════════════════ Barra superior ══════════════════════ -->
         <header class="topbar">
             <div class="brand">
+                <!-- Marca del software: la «Q» con las barras ascendentes del
+                     gráfico. Es un trazo monocromo, así que toma el color del
+                     contexto: blanco sobre el azul de la barra superior y azul
+                     sobre papel en el manual. -->
                 <span class="brand__mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26">
-                        <path fill="currentColor" d="M12 2 3 21h5.6L12 12.8 15.4 21H21Z"/>
+                    <svg viewBox="0 0 32 32" width="26" height="26">
+                        <g fill="none" stroke="currentColor">
+                            <circle cx="14.5" cy="14.5" r="9.75" stroke-width="3.5"/>
+                            <path d="M20.51 20.51 25.46 25.46" stroke-width="4.4" stroke-linecap="round"/>
+                        </g>
+                        <g fill="currentColor" opacity="0.62">
+                            <path d="M8.4 18.5V15.9a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v2.6z"/>
+                            <path d="M12.2 18.5V13.7a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v4.8z"/>
+                            <path d="M16 18.5V11.5a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v7z"/>
+                        </g>
                     </svg>
                 </span>
                 <div class="brand__text">
-                    <h1>Industrias Plásticas Altamira, S.A.</h1>
+                    <div class="brand__row">
+                        <h1 class="brand__name">QBITEC</h1>
+                        <span class="brand__sep" aria-hidden="true"></span>
+                        <span class="brand__caso">Industrias Plásticas Altamira, S.A.</span>
+                    </div>
                     <p class="subtitle">Aplicativo de análisis financiero · Administración Financiera</p>
                 </div>
             </div>
@@ -75,11 +154,21 @@
                     <span class="nav__num" aria-hidden="true">8</span>
                     <span class="nav__label">Preguntas de análisis</span>
                 </button>
+                <button data-module="dashboard">
+                    <span class="nav__num" aria-hidden="true">9</span>
+                    <span class="nav__label">Tablero de gráficos</span>
+                </button>
+                <button data-module="assistant">
+                    <span class="nav__num" aria-hidden="true">10</span>
+                    <span class="nav__label">Asistente de IA</span>
+                </button>
             </nav>
 
             <footer class="sidebar__footer">
+                <p class="sidebar__marca">QBITEC</p>
                 <p>Universidad Tecnológica de Panamá</p>
                 <p>Licenciatura en Gestión y Desarrollo de Software</p>
+                <p><a href="docs/manual/manual.html">Manual de uso</a></p>
             </footer>
         </aside>
 
@@ -90,12 +179,58 @@
 
     </div>
 
+    <!-- ══════════════════════ Sin JavaScript ══════════════════════
+         El aplicativo es una aplicación de una sola página: sin JavaScript
+         no hay nada que calcular. Esta versión estática sí deja las cifras
+         del caso y el acceso a cada módulo, que es lo que un buscador
+         necesita para indexar el contenido. -->
+    <noscript>
+        <div class="noscript">
+            <h2>QBITEC · Aplicativo de análisis financiero · Industrias Plásticas Altamira, S.A.</h2>
+            <p>
+                Este aplicativo calcula los estados financieros a partir de la captura de la
+                balanza, y para eso necesita JavaScript. Sin él, el sitio conserva el
+                contenido estático de cada módulo, con las cifras del caso base.
+            </p>
+
+            <h3>Módulos</h3>
+            <ol>
+                <li><a href="modulo/1/">Captura y validación</a> — los 50 saldos de la balanza y los parámetros del caso.</li>
+                <li><a href="modulo/2/">Estado de resultados</a> — 2024 y 2025, con la utilidad por acción.</li>
+                <li><a href="modulo/3/">Balance comparativo</a> — 2023, 2024 y 2025, con el control de cuadre.</li>
+                <li><a href="modulo/4/">Flujo de efectivo</a> — método indirecto: operación, inversión y financiamiento.</li>
+                <li><a href="modulo/5/">Razones y Du Pont</a> — 13 razones con semáforo y la descomposición del ROE.</li>
+                <li><a href="modulo/6/">Análisis horizontal y vertical</a> — variaciones absolutas y porcentuales.</li>
+                <li><a href="modulo/7/">Indicadores complementarios</a> — escudo fiscal, P/U y costo de la política de crédito.</li>
+                <li><a href="modulo/8/">Preguntas de análisis</a> — las siete consignas del parcial, respondidas.</li>
+            </ol>
+
+            <h3>El caso en cifras</h3>
+            <p>
+                En 2025 las ventas netas crecieron 8.58 % hasta USD 9,311,000, pero la utilidad
+                neta cayó 54.50 % hasta USD 208,500 y la caja quedó con USD 99,500 menos. La
+                causa principal fue el encarecimiento de la resina, que elevó el costo de ventas
+                12.52 %; además, la política de crédito se relajó y el periodo promedio de
+                cobranza pasó de 43.16 a 50.07 días.
+            </p>
+
+            <p>
+                <a href="docs/manual/manual.html">Manual de uso del aplicativo</a> ·
+                <a href="docs/manual/manual.html">Guía de los ocho módulos</a>
+            </p>
+        </div>
+    </noscript>
+
+    <script src="js/site.js"></script>
+    <script src="js/router.js"></script>
     <script src="js/format.js"></script>
     <script src="js/data.js"></script>
     <script src="js/guia.js"></script>
     <script src="js/engine.js"></script>
     <script src="js/analysis.js"></script>
     <script src="js/charts.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/ia.js"></script>
     <script src="js/excel.js"></script>
     <script src="js/hojas.js"></script>
     <script src="js/app.js"></script>

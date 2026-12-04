@@ -1,21 +1,25 @@
 {
-  "name": "altamira-financiero",
+  "name": "qbitec-financiero",
   "version": "1.0.0",
-  "description": "Aplicativo de análisis financiero para Industrias Plásticas Altamira, S.A.",
+  "description": "QBITEC — aplicativo de análisis financiero para Industrias Plásticas Altamira, S.A.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "build": "node tools/prerender.js",
+    "icons": "python3 tools/generate-icons.py",
     "test": "node test/engine.test.js && node test/format.test.js && node test/cuentas.test.js && node test/pdf.test.js && node test/excel.test.js",
     "test-ui": "node test/ui.test.js",
     "test-guia": "node test/guia.test.js",
     "test-captura": "node test/captura.test.js",
-    "test-all": "node test/engine.test.js && node test/format.test.js && node test/cuentas.test.js && node test/pdf.test.js && node test/excel.test.js && node test/ui.test.js && node test/guia.test.js && node test/captura.test.js"
+    "test-navegadores": "node test/navegadores.test.js",
+    "test-all": "node test/engine.test.js && node test/format.test.js && node test/cuentas.test.js && node test/pdf.test.js && node test/excel.test.js && node test/ui.test.js && node test/guia.test.js && node test/captura.test.js && node test/navegadores.test.js"
   },
   "devDependencies": {
     "express": "^5.3.0",
     "jsdom": "^24.0.0",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "playwright": "^1.65.2"
   },
   "license": "MIT"
 }

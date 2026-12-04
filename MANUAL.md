@@ -1,4 +1,4 @@
-# Manual de uso — Industrias Plásticas Altamira, S.A.
+# Manual de uso — QBITEC · Aplicativo de análisis financiero
 
 ## 1. Inicio rápido
 

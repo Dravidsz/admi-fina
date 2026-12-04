@@ -74,7 +74,7 @@ function hojaResumen(ctx) {
     const { inc24, inc25, ratios, bal24, bal25, cf24, cf25 } = ctx;
     const filas = [];
 
-    filas.push(filaTitulo('Industrias Plásticas Altamira, S.A. — Resumen financiero'));
+    filas.push(filaTitulo('QBITEC — Resumen financiero · Industrias Plásticas Altamira, S.A.'));
     filas.push(filaNota('Cifras calculadas por el aplicativo a partir de la captura vigente. '
         + 'Los importes están en dólares estadounidenses y las razones llevan el formato nativo de Excel.', 6));
 

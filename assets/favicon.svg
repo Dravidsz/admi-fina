@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="QBITEC">
+    <title>QBITEC</title>
+    <g fill="none" stroke="#2862C7">
+        <circle cx="14.5" cy="14.5" r="9.75" stroke-width="3.5"/>
+        <path d="M20.51 20.51 25.46 25.46" stroke-width="4.4" stroke-linecap="round"/>
+    </g>
+    <g fill="#2862C7" opacity="0.62">
+        <path d="M8.4 18.5V15.9a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v2.6z"/>
+        <path d="M12.2 18.5V13.7a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v4.8z"/>
+        <path d="M16 18.5V11.5a.7.7 0 0 1 .7-.7h1.2a.7.7 0 0 1 .7.7v7z"/>
+    </g>
+</svg>

@@ -99,6 +99,9 @@
     --space-7: 2.5rem;
     --space-8: 3rem;
 
+    /* Alto de la barra superior: la columna del menú se apoya debajo. */
+    --topbar-alto: 76px;
+
     /* ── 10 · Tipografía ────────────────────────────────────────────────── */
     --font-sans: "Google Sans", "Product Sans", Figtree, ui-sans-serif, system-ui,
                  -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -162,7 +165,12 @@ body {
     grid-template-areas:
         "topbar  topbar"
         "sidebar main";
+    /* `dvh` mide la ventana sin la barra de direcciones del navegador
+       móvil: con `vh` a secas, Safari en iOS deja la columna lateral con
+       scroll propio y aparece un doble scroll. `vh` queda como respaldo
+       para navegadores que aún no conocen `dvh`. */
     min-height: 100vh;
+    min-height: 100dvh;
 }
 
 /* ── Barra superior ─────────────────────────────────────────────────────── */
@@ -171,10 +179,15 @@ body {
     grid-area: topbar;
     display: flex;
     align-items: center;
-    height: 76px;
+    height: var(--topbar-alto);
     padding: 0 var(--space-6);
     background: var(--bg);
     border-bottom: 1px solid var(--border-subtle);
+    /* La barra se queda pegada al borde superior: el nombre del software y
+       su marca quedan a la vista mientras el módulo se desplaza. */
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
 }
 
 .brand {
@@ -197,6 +210,42 @@ body {
 
 .brand__text { min-width: 0; }
 
+/* La marca del software y el caso que analiza conviven en la misma línea:
+   «QBITEC» es el producto; «Industrias Plásticas Altamira, S.A.» es la
+   empresa del caso sobre la que trabaja. */
+.brand__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.brand__name {
+    font-size: var(--text-md);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--brand-strong);
+    white-space: nowrap;
+    flex: none;
+}
+
+.brand__sep {
+    width: 1px;
+    height: 18px;
+    flex: none;
+    background: var(--border-strong);
+}
+
+.brand__caso {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
 /* Acciones de la barra superior: la descarga global vive a la derecha. */
 .topbar__acciones {
     margin-left: auto;
@@ -207,16 +256,6 @@ body {
 }
 
 .topbar__acciones .btn { margin: 0; }
-
-.topbar h1 {
-    font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--brand-strong);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 
 .subtitle {
     font-size: var(--text-sm);
@@ -236,6 +275,15 @@ body {
     padding: var(--space-5) var(--space-3) var(--space-4);
     background: var(--brand);
     border-radius: 0 var(--radius-xl) 0 0;
+    /* La columna se queda pegada a la ventana, justo debajo de la barra
+       superior: el menú y el pie —con la marca del software— quedan a la
+       vista mientras el módulo se desplaza. */
+    position: sticky;
+    top: var(--topbar-alto);
+    align-self: start;
+    height: calc(100vh - var(--topbar-alto));
+    height: calc(100dvh - var(--topbar-alto));
+    overflow-y: auto;
 }
 
 .sidebar__label {
@@ -318,6 +366,39 @@ body {
     line-height: 1.5;
     color: var(--on-brand-muted);
 }
+
+.sidebar__footer a {
+    color: var(--on-brand-soft);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.sidebar__footer a:hover { color: var(--on-brand); }
+
+/* La marca del software cierra el menú, sobre el azul de la columna. */
+.sidebar__marca {
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    color: var(--on-brand);
+    margin-bottom: var(--space-2);
+}
+
+/* ── Contenido estático sin JavaScript ───────────────────────────────────── */
+
+.noscript {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-5);
+    color: var(--ink);
+    line-height: 1.65;
+}
+
+.noscript h2 { margin: 0 0 var(--space-3); color: var(--brand-strong); }
+.noscript h3 { margin: var(--space-5) 0 var(--space-2); color: var(--brand-strong); }
+.noscript p { margin: 0 0 var(--space-3); }
+.noscript ol { margin: 0 0 var(--space-4); padding-left: 1.4em; }
+.noscript li { margin-bottom: var(--space-1); }
+.noscript a { color: var(--brand-strong); }
 
 /* ── Contenido ──────────────────────────────────────────────────────────── */
 
@@ -1192,6 +1273,11 @@ input.input-error:focus {
         border-radius: 0;
         padding: var(--space-3);
         gap: var(--space-2);
+        /* Sin barra fija no hay nada a lo que pegarse: la columna vuelve a
+           ocupar su sitio en el flujo de la página. */
+        position: static;
+        height: auto;
+        overflow: visible;
     }
 
     .sidebar__label,
@@ -1211,7 +1297,13 @@ input.input-error:focus {
         white-space: nowrap;
     }
 
-    .topbar { height: auto; padding: var(--space-3) var(--space-4); flex-wrap: wrap; gap: var(--space-3); }
+    .topbar {
+        height: auto;
+        padding: var(--space-3) var(--space-4);
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        position: static;
+    }
     .subtitle { display: none; }
     main { padding: var(--space-4); }
     .module { padding: var(--space-4); }

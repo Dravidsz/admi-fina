@@ -402,6 +402,46 @@ function fusionarGrupos(base, guardados) {
 }
 
 /**
+ * Almacenamiento local con degradación a memoria.
+ *
+ * No todos los navegadores dejan escribir en `localStorage`: Safari en
+ * navegación privada lanza `QuotaExceededError` al guardar, y Firefox con
+ * `dom.storage.enabled = false` —o cualquier navegador con las cookies de
+ * terceros bloqueadas— lanza `SecurityError` al leer. Sin esta capa, una
+ * captura en Safari privado abortaría al guardar y el usuario perdería su
+ * trabajo sin aviso.
+ *
+ * Aquí la persistencia cae a un almacén en memoria: el aplicativo sigue
+ * funcionando durante la sesión y `almacenamiento.disponible` avisa de que
+ * los datos no sobrevivirán al cierre de la pestaña.
+ */
+const CLAVE_DATOS = 'altamira_data';
+
+function crearAlmacenamiento() {
+    try {
+        const prueba = '__altamira_prueba__';
+        window.localStorage.setItem(prueba, '1');
+        window.localStorage.removeItem(prueba);
+        return {
+            disponible: true,
+            get: clave => window.localStorage.getItem(clave),
+            set: (clave, valor) => { window.localStorage.setItem(clave, valor); },
+            remove: clave => { window.localStorage.removeItem(clave); }
+        };
+    } catch (e) {
+        const memoria = {};
+        return {
+            disponible: false,
+            get: clave => (Object.prototype.hasOwnProperty.call(memoria, clave) ? memoria[clave] : null),
+            set: (clave, valor) => { memoria[clave] = String(valor); },
+            remove: clave => { delete memoria[clave]; }
+        };
+    }
+}
+
+const almacenamiento = crearAlmacenamiento();
+
+/**
  * Carga los datos de trabajo.
  * Si el almacenamiento local está corrupto o incompleto, se reparte con el
  * caso base: un dato inválido no debe impedir que la aplicación arranque.
@@ -413,7 +453,7 @@ function loadData() {
         params: JSON.parse(JSON.stringify(DEFAULT_PARAMS))
     };
 
-    const saved = localStorage.getItem('altamira_data');
+    const saved = almacenamiento.get(CLAVE_DATOS);
     if (!saved) return base;
 
     let parsed;
@@ -451,10 +491,10 @@ function loadData() {
 }
 
 function saveData(data) {
-    localStorage.setItem('altamira_data', JSON.stringify(data));
+    almacenamiento.set(CLAVE_DATOS, JSON.stringify(data));
 }
 
 function resetData() {
-    localStorage.removeItem('altamira_data');
+    almacenamiento.remove(CLAVE_DATOS);
     return loadData();
 }

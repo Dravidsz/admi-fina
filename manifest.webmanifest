@@ -1,0 +1,35 @@
+{
+    "name": "QBITEC — Aplicativo de análisis financiero",
+    "short_name": "QBITEC",
+    "description": "Aplicativo web de análisis financiero: balance comparativo, flujo de efectivo, razones financieras, Du Pont y análisis horizontal y vertical.",
+    "lang": "es-PA",
+    "dir": "ltr",
+    "start_url": "./",
+    "scope": "./",
+    "id": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#FFFFFF",
+    "theme_color": "#2862C7",
+    "categories": ["education", "finance", "productivity"],
+    "icons": [
+        {
+            "src": "assets/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "assets/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "assets/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

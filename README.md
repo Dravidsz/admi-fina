@@ -1,6 +1,10 @@
-# Industrias Plásticas Altamira, S.A. — Aplicativo Financiero
+# QBITEC — Aplicativo de análisis financiero
 
 Aplicativo web de análisis financiero para el caso de examen parcial n.º 3 de Administración Financiera.
+
+**QBITEC** es el nombre del software; *Industrias Plásticas Altamira, S.A.* es la empresa del caso que
+se analiza. La marca es una «Q» geométrica cuyo interior lleva las barras ascendentes de un gráfico
+financiero: el monograma aparece en la barra superior, en el favicon y en los iconos de instalación.
 
 ## Tecnología
 
@@ -111,12 +115,80 @@ python3 -m http.server 8000
 
 Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 
+## Publicación e indexación
+
+El sitio está publicado en **https://dravidsz.github.io/admi-fina/**.
+
+Cada módulo tiene su propia dirección —`/modulo/5/` para las razones, por
+ejemplo— de modo que no son estados de una misma pantalla sino páginas
+distintas: se pueden compartir, marcar como favorito y enlazar desde otro
+sitio. El título, la descripción y el `canonical` de cada página los
+actualiza `js/router.js` al cambiar de módulo.
+
+Como el contenido lo produce JavaScript, el repositorio publica además una
+versión estática de cada módulo, generada por `tools/prerender.js`: el
+generador monta la aplicación en un navegador sin cabeza, deja que cada
+módulo se renderice con los datos del caso y guarda el resultado como una
+página real. Así un buscador encuentra el contenido sin depender de que
+ejecute el código.
+
+```bash
+npm run build              # Genera el sitio estático en dist/
+SITE_ORIGIN=https://… node tools/prerender.js   # Otra dirección pública
+```
+
+El flujo `.github/workflows/pages.yml` construye y publica en cada
+`push` a `main`.
+
+### Lo que hay para los buscadores
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `robots.txt` | Permite el rastreo y declara el mapa del sitio |
+| `sitemap.xml` | Las nueve direcciones públicas con su fecha y prioridad |
+| `manifest.webmanifest` | Permite instalar el aplicativo como aplicación |
+| `assets/favicon.*` | El icono de la pestaña, del escritorio y del móvil |
+| `docs/manual/manual.html` | El manual de uso: un documento largo y propio |
+
+Cada página lleva su `title`, su `meta description`, su `link rel="canonical"`,
+sus etiquetas de Open Graph y Twitter, y un bloque de datos estructurados
+JSON-LD (`SoftwareApplication`) que dice de qué trata el sitio.
+
+### Compatibilidad entre navegadores
+
+El código se mantiene deliberadamente dentro de un JavaScript y un CSS que
+funcionan en cualquier motor actual —sin sintaxis moderna ni propiedades
+experimentales— y `test/navegadores.test.js` lo comprueba en Chromium y
+Firefox reales:
+
+```bash
+npx playwright install chromium firefox   # Una sola vez
+npm run test-navegadores                  # Requiere el servidor activo
+```
+
+Tres detalles que se corrigieron para que el sitio se comportara igual en
+todos:
+
+- **Almacenamiento local con respaldo en memoria.** Safari en navegación
+  privada y Firefox con el almacenamiento bloqueado no permiten guardar en
+  `localStorage`. Antes, guardar la captura abortaba y el usuario perdía su
+  trabajo sin aviso; ahora el aplicativo sigue funcionando y avisa de que
+  los datos no sobrevivirán al cierre de la pestaña.
+- **Gráficos a la resolución real de la pantalla.** El lienzo se dibuja en
+  píxeles físicos (`devicePixelRatio`), no en píxeles CSS: en un iPhone o un
+  MacBook Retina los gráficos ya no salen borrosos. También se redibujan al
+  cambiar el ancho de la ventana.
+- **Altura de la ventana.** `100dvh` en lugar de `100vh` a secas, para que
+  la barra de direcciones de Safari en iOS no desplace la columna de módulos.
+
 ## Estructura
 
 ```
 ├── index.html          # Barra superior + columna de menú + contenedores
 ├── css/styles.css      # Tokens de color y estilos de todos los componentes
 ├── js/
+│   ├── site.js         # Metadatos del sitio: títulos, descripciones, rutas
+│   ├── router.js       # Dirección por módulo y metadatos de cada página
 │   ├── format.js       # Política de formato numérico (fuente única de verdad)
 │   ├── data.js         # Catálogo de cuentas y parámetros base
 │   ├── guia.js         # Razonamiento contable de cada razón (qué mide y por qué)
@@ -132,15 +204,18 @@ Abrir `index.html` en cualquier navegador moderno (Chrome, Firefox, Edge).
 │   ├── reference.html  # Reproducción visual de referencia
 │   └── SPEC.md         # Especificación con las medidas y su origen
 ├── tools/
-│   └── extract-design.py  # Extractor de sistema visual desde una imagen
+│   ├── extract-design.py   # Extractor de sistema visual desde una imagen
+│   ├── generate-icons.py   # Iconos del sitio a partir de la marca
+│   └── prerender.js        # Generador de las páginas estáticas por módulo
 ├── test/
-│   ├── engine.test.js   # Pruebas del motor de cálculo
-│   ├── format.test.js   # Pruebas del formato numérico y del parser
-│   ├── pdf.test.js      # Los datos del parcial contra el aplicativo
-│   ├── excel.test.js    # Pruebas de la descarga a Excel
-│   ├── ui.test.js       # Pruebas básicas de interfaz
-│   ├── guia.test.js     # Pruebas de la guía de interpretación
-│   └── captura.test.js  # Editar, guardar y recalcular, de punta a punta
+│   ├── engine.test.js      # Pruebas del motor de cálculo
+│   ├── format.test.js      # Pruebas del formato numérico y del parser
+│   ├── pdf.test.js         # Los datos del parcial contra el aplicativo
+│   ├── excel.test.js       # Pruebas de la descarga a Excel
+│   ├── ui.test.js          # Pruebas básicas de interfaz
+│   ├── guia.test.js        # Pruebas de la guía de interpretación
+│   ├── captura.test.js     # Editar, guardar y recalcular, de punta a punta
+│   └── navegadores.test.js # El sitio en Chromium y Firefox reales
 └── README.md
 ```
 
@@ -173,11 +248,19 @@ npm test              # Motor de cálculo, formato numérico, parcial y Excel
 npm run test-ui       # Interfaz con jsdom (requiere el servidor activo)
 npm run test-guia     # Guía de interpretación de las razones (requiere el servidor)
 npm run test-captura  # Captura: editar, guardar y recalcular (requiere el servidor)
+npm run test-navegadores  # El sitio en Chromium y Firefox (requiere el servidor)
 npm run test-all      # Todas las suites
 ```
 
 `npm run test-ui` carga la aplicación en un navegador sin cabeza, por lo que
 necesita el servidor levantado en otra terminal (`npm start`).
+
+`npm run test-navegadores` abre el sitio en Chromium y Firefox de verdad. Es
+la única prueba que necesita una instalación adicional:
+
+```bash
+npx playwright install chromium firefox
+```
 
 ## Datos de entrada
 

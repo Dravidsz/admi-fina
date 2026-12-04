@@ -1,0 +1,13 @@
+# robots.txt — Industrias Plásticas Altamira, S.A.
+#
+# El aplicativo es público y de consulta académica: no hay nada que
+# prohibits crawling. El sitio se publica además como páginas estáticas
+# (una URL por módulo), que es lo que el buscador indexa.
+
+User-agent: *
+Allow: /
+
+# El endpoint de salud del servidor no aporta nada.
+Disallow: /api/
+
+Sitemap: https://dravidsz.github.io/admi-fina/sitemap.xml

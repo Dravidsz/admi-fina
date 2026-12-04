@@ -1,6 +1,23 @@
 let appData = loadData();
 let currentModule = 'capture';
 
+/**
+ * Enrutador de módulos (js/router.js).
+ *
+ * El respaldo permite que `app.js` siga funcionando si se carga sin el
+ * enrutador —por ejemplo, en una prueba que lo monte por partes—: en ese
+ * caso el aplicativo conserva su comportamiento de una sola página.
+ */
+const enrutador = window.AltamiraRouter || {
+    urlBase: '',
+    rutaBase: '/',
+    moduloDesdeUrl: () => 'capture',
+    rutaDeModulo: () => '/',
+    canonicalDeModulo: () => '',
+    aplicarRuta: () => {},
+    actualizarMeta: () => {}
+};
+
 // Estado del filtro del módulo 5. Vive fuera del render porque
 // loadModule() reconstruye el DOM en cada clic del menú.
 let ratioFilter = { categoria: 'todas', estado: 'todas' };
@@ -112,7 +129,18 @@ function estadoRazon(def, ratios, year) {
 
 function init() {
     renderMenu();
-    loadModule('capture');
+
+    // El módulo de arranque lo dicta la dirección: `/modulo/5/` abre las
+    // razones, la raíz abre la captura. Es lo que permite que cada módulo
+    // sea una dirección propia —compartible y indexable— y no un estado
+    // efímero de la misma pantalla.
+    enrutador.aplicarRuta(enrutador.moduloDesdeUrl(), true);
+    loadModule(enrutador.moduloDesdeUrl(), { desdeUrl: true });
+
+    // El botón «atrás» del navegador recorre el historial de módulos.
+    window.addEventListener('popstate', () => {
+        loadModule(enrutador.moduloDesdeUrl(), { desdeUrl: true });
+    });
 
     // Descarga global: un solo libro con todos los módulos.
     const botonTodo = document.getElementById('descargar-todo');
@@ -127,7 +155,12 @@ function renderMenu() {
     });
 }
 
-function loadModule(moduleName) {
+function loadModule(moduleName, opciones) {
+    // `desdeUrl` distingue «el usuario pidió otro módulo» de «el navegador
+    // volvió atrás»: en el segundo caso la dirección ya es la correcta y
+    // no debe registrarse otra vez en el historial.
+    const desdeUrl = !!(opciones && opciones.desdeUrl);
+
     // Si se sale de la captura con cambios sin guardar, se ofrece guardarlos:
     // de lo contrario el trabajo se perdería al reconstruir el módulo.
     if (currentModule === 'capture' && moduleName !== 'capture' && hayCambiosSinGuardar()) {
@@ -155,12 +188,46 @@ function loadModule(moduleName) {
         case 'analysis': renderAnalysis(app); break;
         case 'indicators': renderIndicators(app); break;
         case 'questions': renderQuestions(app); break;
+        case 'dashboard': renderDashboard(app); break;
+        case 'assistant': renderAssistant(app); break;
     }
 
     // El módulo de captura ya muestra las alertas completas: en los demás
     // se muestra una barra resumen para que el descuadre no pase inadvertido
     // al mirar el balance, el flujo o las razones.
     if (moduleName !== 'capture') renderBannerDescuadre(app);
+
+    renderAvisoAlmacenamiento(app);
+
+    // La dirección y los metadatos de la página siguen al módulo activo:
+    // es lo que hace que cada módulo sea una página propia para el buscador.
+    if (!desdeUrl) enrutador.aplicarRuta(moduleName);
+    enrutador.actualizarMeta(moduleName);
+}
+
+/**
+ * Aviso de almacenamiento no persistente.
+ *
+ * Safari en navegación privada y Firefox con el almacenamiento bloqueado no
+ * permiten guardar en `localStorage`. El aplicativo sigue funcionando con
+ * un almacén en memoria, pero el usuario debe saber que lo que capture no
+ * sobrevivirá al cierre de la pestaña.
+ */
+function renderAvisoAlmacenamiento(container) {
+    if (typeof almacenamiento === 'undefined' || almacenamiento.disponible) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'banner-descuadre banner-descuadre--warning';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `
+        <span class="banner-descuadre__icono">⚠</span>
+        <span class="banner-descuadre__texto">
+            <strong>Este navegador no permite guardar datos.</strong>
+            La captura funciona mientras la pestaña permanezca abierta, pero se perderá al cerrarla.
+            Desactiva la navegación privada o los bloqueadores de cookies para poder conservarla.
+        </span>
+    `;
+    container.insertBefore(bar, container.firstChild);
 }
 
 /**
@@ -1870,7 +1937,9 @@ const NOMBRE_MODULOS = {
     ratios: '5. Razones y Du Pont',
     analysis: '6. Análisis horizontal y vertical',
     indicators: '7. Indicadores complementarios',
-    questions: '8. Preguntas de análisis'
+    questions: '8. Preguntas de análisis',
+    dashboard: '9. Tablero de gráficos',
+    assistant: '10. Asistente de IA'
 };
 
 /**
@@ -2175,7 +2244,7 @@ function descargarModulo(modulo) {
             return;
         }
         const nombre = nombreArchivoSeguro(
-            `altamira_${modulo}_${def.titulo}_${fechaArchivo()}.xlsx`);
+            `qbitec_${modulo}_${def.titulo}_${fechaArchivo()}.xlsx`);
         descargarXLSX(hojas, nombre);
         avisarDescarga(`«${def.titulo}» descargado: ${hojas.length} hoja${hojas.length === 1 ? '' : 's'}.`);
     } catch (error) {
@@ -2193,7 +2262,7 @@ function descargarTodo() {
         // no queda recortado a los años que el módulo 3 tenga seleccionados.
         const ctx = contextoExport(ANIOS_DISPONIBLES);
         const hojas = hojasCompletas(ctx);
-        const nombre = nombreArchivoSeguro(`altamira_financiero_completo_${fechaArchivo()}.xlsx`);
+        const nombre = nombreArchivoSeguro(`qbitec_financiero_completo_${fechaArchivo()}.xlsx`);
         descargarXLSX(hojas, nombre);
         avisarDescarga(`Libro completo descargado: ${hojas.length} hojas.`);
     } catch (error) {

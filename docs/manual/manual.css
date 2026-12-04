@@ -8,7 +8,7 @@
     margin: 17mm 16mm 15mm 16mm;
 
     @bottom-center {
-        content: "Industrias Plásticas Altamira, S.A.  ·  Manual de uso  ·  " counter(page) " / " counter(pages);
+        content: "QBITEC  ·  Manual de uso  ·  " counter(page) " / " counter(pages);
         font-family: "Noto Sans", sans-serif;
         font-size: 7.4pt;
         color: #8A7B70;
@@ -126,6 +126,22 @@ pre code { background: none; border: none; padding: 0; font-size: inherit; color
 }
 
 .portada p { text-align: left; }
+
+/* La marca del software: el mismo monograma del aplicativo, en blanco. */
+.portada .logo-qbitec { margin: 0 0 11mm; }
+
+.portada .logo-qbitec svg {
+    vertical-align: middle;
+    margin-right: 4mm;
+}
+
+.portada .logo-qbitec__nombre {
+    font-size: 15pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #FFFFFF;
+    vertical-align: middle;
+}
 
 .portada .kicker::after {
     content: "";
